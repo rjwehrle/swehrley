@@ -1,0 +1,72 @@
+{
+  "name": "swehrley",
+  "version": "1.0.0",
+  "description": "An AI-native, zero-class, single-variable 90s workstation CSS framework built for semantic HTML5.",
+  "main": "swehrley.css",
+  "style": "swehrley.css",
+  "unpkg": "swehrley.css",
+  "jsdelivr": "swehrley.css",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./swehrley.css",
+    "./swehrley.css": "./swehrley.css",
+    "./swehrley.svg": "./swehrley.svg",
+    "./badge.svg": "./badge.svg",
+    "./ai-instructions.md": "./ai-instructions.md"
+  },
+  "bin": {
+    "swehrley": "./bin/init.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "swehrley.css",
+    "swehrley.svg",
+    "badge.svg",
+    "ai-instructions.md",
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rjwehrle/swehrley.git"
+  },
+  "author": "rjwehrle",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/rjwehrle/swehrley/issues"
+  },
+  "homepage": "https://github.com/rjwehrle/swehrley#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "css",
+    "css-framework",
+    "framework",
+    "stylesheet",
+    "classless",
+    "classless-css",
+    "zero-class",
+    "semantic",
+    "semantic-html",
+    "html5",
+    "retro",
+    "90s",
+    "workstation",
+    "minimal",
+    "lightweight",
+    "no-build",
+    "css-variables",
+    "custom-properties",
+    "theme",
+    "ai",
+    "ai-native",
+    "llm",
+    "agentic"
+  ]
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" shape-rendering="crispEdges">
+  <!-- Outer hardware rim -->
+  <rect x="0" y="0" width="256" height="256" fill="#738ba3"/>
+  <rect x="254" y="2" width="2" height="254" fill="#16293d"/>
+  <rect x="2" y="254" width="254" height="2" fill="#16293d"/>
+
+  <!-- Machined brushed-steel window chassis -->
+  <rect x="2" y="2" width="252" height="252" fill="#e2eaf2"/>
+  <rect x="2" y="2" width="252" height="4" fill="#ffffff"/>
+  <rect x="2" y="2" width="4" height="252" fill="#ffffff"/>
+  <rect x="250" y="6" width="4" height="248" fill="#92a7bc"/>
+  <rect x="6" y="250" width="248" height="4" fill="#92a7bc"/>
+
+  <!-- Flat solid Steel Blue Win95 titlebar -->
+  <rect x="14" y="14" width="228" height="50" fill="#1e548e"/>
+  <rect x="14" y="64" width="228" height="3" fill="#113255"/>
+
+  <!-- Beveled square Win95 close button -->
+  <rect x="202" y="25" width="28" height="28" fill="#e2eaf2"/>
+  <rect x="202" y="25" width="28" height="3" fill="#ffffff"/>
+  <rect x="202" y="25" width="3" height="28" fill="#ffffff"/>
+  <rect x="227" y="27" width="3" height="26" fill="#113255"/>
+  <rect x="204" y="50" width="26" height="3" fill="#113255"/>
+  <g shape-rendering="geometricPrecision" stroke="#16293d" stroke-width="3" stroke-linecap="square">
+    <line x1="211" y1="34" x2="221" y2="44"/>
+    <line x1="221" y1="34" x2="211" y2="44"/>
+  </g>
+
+  <!-- Sunken CRT viewport -->
+  <rect x="14" y="74" width="228" height="168" fill="#0f1f30"/>
+  <rect x="14" y="74" width="228" height="3" fill="#071019"/>
+  <rect x="14" y="74" width="3" height="168" fill="#071019"/>
+  <rect x="239" y="77" width="3" height="165" fill="#ffffff"/>
+  <rect x="17" y="239" width="225" height="3" fill="#ffffff"/>
+
+  <!-- Bold geometric >_ prompt -->
+  <polygon points="52,116 72,116 112,156 72,196 52,196 92,156" fill="#f7fafd" shape-rendering="geometricPrecision"/>
+  <rect x="128" y="178" width="64" height="18" fill="#74b0eb"/>
+</svg>
