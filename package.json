@@ -14,7 +14,8 @@
     "./swehrley.css": "./swehrley.css",
     "./swehrley.svg": "./swehrley.svg",
     "./badge.svg": "./badge.svg",
-    "./ai-instructions.md": "./ai-instructions.md"
+    "./ai-instructions.md": "./ai-instructions.md",
+    "./fonts/*": "./fonts/*"
   },
   "bin": {
     "swehrley": "./bin/init.js"
@@ -24,6 +25,7 @@
   },
   "files": [
     "swehrley.css",
+    "fonts/",
     "swehrley.svg",
     "badge.svg",
     "ai-instructions.md",

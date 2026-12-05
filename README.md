@@ -82,4 +82,4 @@ Pull requests are welcome for bug resolution. Please open an issue prior to init
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) — Bundled IBM Plex Mono font files in `fonts/` are licensed under the [SIL Open Font License 1.1](fonts/OFL.txt).
