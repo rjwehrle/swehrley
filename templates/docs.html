@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chronicle HTTP API v2 — swehrley Right-Rail Docs Template</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #5b2b7a;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Chronicle HTTP API v2</h1>
+    <p>Append-only event log, deterministic replay streams, and idempotent webhook delivery.</p>
+    <code>https://api.chronicle.internal/v2</code>
+    <nav id="doc-nav" aria-label="Documentation books">
+      <a href="#doc-guides" data-doc-tab="guides">Guides</a>
+      <a href="#doc-api" data-doc-tab="api" aria-current="page">API Reference</a>
+      <a href="#doc-sdks" data-doc-tab="sdks">SDKs</a>
+      <a href="#doc-changelog" data-doc-tab="changelog">Changelog</a>
+    </nav>
+    <search aria-label="Filter active documentation">
+      <form id="docs-search-form">
+        <input id="docs-search" type="search" aria-label="Search current documentation page" placeholder="Filter endpoints or errors...">
+        <button type="submit">Filter</button>
+      </form>
+    </search>
+  </header>
+
+  <!-- Main Reference Column -->
+  <main>
+    <!-- DOC 1: API Reference (default) -->
+    <section id="overview" data-doc="api">
+      <h2>Overview</h2>
+      <p>Chronicle exposes a REST + Server-Sent Events interface for ingesting immutable audit records. Every write accepts an <code>Idempotency-Key</code> header and returns a monotonically increasing sequence number.</p>
+
+      <aside>
+        <p><strong>TLS Requirement:</strong> Plain HTTP connections are rejected with <code>426 Upgrade Required</code>. All production endpoints enforce TLS 1.3 and JSON UTF-8 payloads.</p>
+      </aside>
+    </section>
+
+    <section id="authentication" data-doc="api">
+      <h2>Authentication</h2>
+      <p>Authenticate requests with a scoped bearer token passed in the <code>Authorization</code> header. Tokens can be restricted to <code>events:read</code>, <code>events:write</code>, or <code>streams:subscribe</code>.</p>
+
+      <pre><code>curl -X POST https://api.chronicle.internal/v2/events \
+  -H "Authorization: Bearer $CHRONICLE_API_TOKEN" \
+  -H "Idempotency-Key: req_01JFM9T2Q7" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "stream": "billing.settlements",
+    "kind": "BATCH_FINALIZED",
+    "payload": { "batch_id": "stl-4091", "amount_cents": 8425000 }
+  }'</code></pre>
+    </section>
+
+    <section id="endpoints" data-doc="api">
+      <h2>Core Endpoints</h2>
+
+      <table>
+        <caption>Chronicle API v2 Resource Matrix</caption>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Scope</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><code>POST</code></th>
+            <td><code>/v2/events</code></td>
+            <td><code>events:write</code></td>
+            <td>Append an immutable event to a named stream</td>
+          </tr>
+          <tr>
+            <th><code>GET</code></th>
+            <td><code>/v2/events</code></td>
+            <td><code>events:read</code></td>
+            <td>Query events by stream, time range, or cursor</td>
+          </tr>
+          <tr>
+            <th><code>GET</code></th>
+            <td><code>/v2/streams/{id}/sse</code></td>
+            <td><code>streams:subscribe</code></td>
+            <td>Tail live events over Server-Sent Events</td>
+          </tr>
+          <tr>
+            <th><code>POST</code></th>
+            <td><code>/v2/replay</code></td>
+            <td><code>events:write</code></td>
+            <td>Trigger deterministic webhook replay window</td>
+          </tr>
+          <tr>
+            <th><code>DELETE</code></th>
+            <td><code>/v2/tokens/{id}</code></td>
+            <td><code>admin</code></td>
+            <td>Immediately revoke an active API token</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="parameters" data-doc="api">
+      <h2>Event Append Parameters</h2>
+      <dl>
+        <dt><code>stream</code> (string, required)</dt>
+        <dd>Dot-delimited logical partition name (e.g., <code>billing.settlements</code>). Maximum 64 ASCII characters.</dd>
+        <dt><code>kind</code> (string, required)</dt>
+        <dd>Uppercase event discriminator matching <code>^[A-Z0-9_]{3,48}$</code>.</dd>
+        <dt><code>payload</code> (object, required)</dt>
+        <dd>Arbitrary JSON object up to <code>256 KiB</code> serialized size. Stored verbatim and hashed with SHA-256.</dd>
+        <dt><code>occurred_at</code> (ISO-8601 timestamp, optional)</dt>
+        <dd>Client-supplied event time; defaults to server receipt UTC timestamp when omitted.</dd>
+      </dl>
+    </section>
+
+    <section id="responses" data-doc="api">
+      <h2>Response Schemas</h2>
+
+      <details open>
+        <summary>201 Created — Event Accepted</summary>
+        <pre><code>{
+  "seq": 1048291,
+  "stream": "billing.settlements",
+  "kind": "BATCH_FINALIZED",
+  "sha256": "9a4f3c8e7b110d24e68f0b12a871993c",
+  "received_at": "2026-12-05T14:28:11.402Z"
+}</code></pre>
+      </details>
+
+      <details>
+        <summary>409 Conflict — Idempotency Key Mismatch</summary>
+        <pre><code>{
+  "error": "idempotency_conflict",
+  "message": "Key req_01JFM9T2Q7 was already used with a different payload hash.",
+  "existing_seq": 1048291
+}</code></pre>
+      </details>
+
+      <details>
+        <summary>429 Too Many Requests — Quota Exceeded</summary>
+        <pre><code>{
+  "error": "rate_limited",
+  "retry_after_seconds": 12,
+  "window_limit": 2400
+}</code></pre>
+      </details>
+    </section>
+
+    <section id="rate-limits" data-doc="api">
+      <h2>Rate Limits &amp; Quotas</h2>
+      <p>Each workspace token receives a rolling 60-second budget. Inspect <code>X-RateLimit-Remaining</code> on every response.</p>
+
+      <fieldset>
+        <legend>Sample Workspace Window</legend>
+        <label for="rl-write">Write Requests (1,620 / 2,400 rpm) <output>67%</output></label>
+        <meter id="rl-write" value="67" min="0" max="100" low="60" high="85" optimum="15">67%</meter>
+
+        <label for="rl-sse">Concurrent SSE Subscribers (18 / 100) <output>18%</output></label>
+        <meter id="rl-sse" value="18" min="0" max="100" low="60" high="85" optimum="15">18%</meter>
+      </fieldset>
+    </section>
+
+    <!-- DOC 2: Guides -->
+    <section id="quickstart" data-doc="guides" hidden>
+      <h2>Quickstart</h2>
+      <p>Provision a stream, append your first idempotent event, and subscribe to deterministic Server-Sent Events in under two minutes.</p>
+      <ol>
+        <li>Export a scoped workspace token as <code>CHRONICLE_API_TOKEN</code>.</li>
+        <li>Create or select a stream name (streams initialize lazily on first write).</li>
+        <li>Send a <code>POST /v2/events</code> request with a UUIDv7 <code>Idempotency-Key</code>.</li>
+        <li>Tail the stream via <code>GET /v2/streams/{name}/tail</code> and persist the last <code>seq</code> cursor.</li>
+      </ol>
+      <pre><code>export CHRONICLE_API_TOKEN="chr_test_YOUR_API_TOKEN"
+
+curl -X POST https://api.chronicle.internal/v2/events \
+  -H "Authorization: Bearer $CHRONICLE_API_TOKEN" \
+  -H "Idempotency-Key: 0194b1e8-4f21-7a90-b41e-92c0a1d4e802" \
+  -H "Content-Type: application/json" \
+  -d '{"stream":"billing.invoices","type":"invoice.paid","payload":{"amount_cents":4900}}'</code></pre>
+    </section>
+
+    <section id="idempotency" data-doc="guides" hidden>
+      <h2>Idempotency &amp; Retries</h2>
+      <p>Network timeouts happen after a write commits. Chronicle deduplicates identical <code>Idempotency-Key</code> headers within a 24-hour sliding window and returns the original sequence number with <code>X-Idempotent-Replay: true</code>.</p>
+      <aside>
+        <p><strong>Payload Verification:</strong> Reusing an <code>Idempotency-Key</code> with a different SHA-256 request body returns <code>409 Conflict</code> instead of silently replaying the prior write.</p>
+      </aside>
+      <table>
+        <caption>Recommended Client Retry Matrix</caption>
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Retryable</th>
+            <th>Recommended Backoff</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><code>408 / 429</code></th>
+            <td>Yes</td>
+            <td>Honor <code>Retry-After</code> header + jitter</td>
+          </tr>
+          <tr>
+            <th><code>502 / 503</code></th>
+            <td>Yes</td>
+            <td>Exponential backoff (250ms &rarr; 8s, max 5 tries)</td>
+          </tr>
+          <tr>
+            <th><code>400 / 409</code></th>
+            <td>No</td>
+            <td>Fix payload or mint a fresh <code>Idempotency-Key</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="replay" data-doc="guides" hidden>
+      <h2>Deterministic Replay</h2>
+      <p>Consumers can rebuild projections from sequence <code>1</code> or resume from their last committed checkpoint without double-processing.</p>
+      <dl>
+        <dt><code>after_seq</code></dt>
+        <dd>Exclusive cursor sequence. Pass <code>0</code> to replay from the beginning of the log.</dd>
+        <dt><code>X-Chronicle-Digest</code></dt>
+        <dd>Rolling SHA-256 chain digest emitted every 1,000 events for tamper-evident audit checks.</dd>
+      </dl>
+    </section>
+
+    <!-- DOC 3: SDKs -->
+    <section id="sdk-node" data-doc="sdks" hidden>
+      <h2>TypeScript &amp; Node.js</h2>
+      <p>Zero-dependency ESM client targeting Node 20+, Deno, and Bun with typed event envelopes and automatic retry jitter.</p>
+      <pre><code>npm i @chronicle/sdk</code></pre>
+      <pre><code>import { ChronicleClient } from "@chronicle/sdk";
+
+const client = new ChronicleClient({
+  token: process.env.CHRONICLE_API_TOKEN,
+});
+
+const receipt = await client.append("billing.invoices", {
+  type: "invoice.paid",
+  payload: { invoice_id: "inv_9021", amount_cents: 4900 },
+});
+console.log("Committed sequence:", receipt.seq);</code></pre>
+    </section>
+
+    <section id="sdk-go" data-doc="sdks" hidden>
+      <h2>Go SDK</h2>
+      <p>Context-aware HTTP/2 and SSE streaming client built purely on the Go standard library.</p>
+      <pre><code>go get chronicle.internal/sdk/v2</code></pre>
+      <pre><code>client := chronicle.NewClient(os.Getenv("CHRONICLE_API_TOKEN"))
+receipt, err := client.Append(ctx, chronicle.AppendInput{
+    Stream:         "billing.invoices",
+    IdempotencyKey: uuid.NewString(),
+    Type:           "invoice.paid",
+})</code></pre>
+    </section>
+
+    <section id="sdk-rust" data-doc="sdks" hidden>
+      <h2>Rust Crate &amp; Runtime Support</h2>
+      <p>Async <code>tokio</code> / <code>hyper</code> client with zero-copy SSE frame parsing and built-in Ed25519 webhook verification.</p>
+      <pre><code>cargo add chronicle-client</code></pre>
+      <table>
+        <caption>Official SDK Compatibility</caption>
+        <thead>
+          <tr>
+            <th>SDK</th>
+            <th>Version</th>
+            <th>Minimum Runtime</th>
+            <th>SSE Replay</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><code>@chronicle/sdk</code></th>
+            <td><code>2.4.1</code></td>
+            <td>Node 20+ / Bun 1.1+</td>
+            <td>Native</td>
+          </tr>
+          <tr>
+            <th><code>chronicle.internal/sdk/v2</code></th>
+            <td><code>v2.4.0</code></td>
+            <td>Go 1.22+</td>
+            <td>Native</td>
+          </tr>
+          <tr>
+            <th><code>chronicle-client</code></th>
+            <td><code>2.4.0</code></td>
+            <td>Rust 1.80+</td>
+            <td>Native</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- DOC 4: Changelog -->
+    <section id="v2-4" data-doc="changelog" hidden>
+      <h2>v2.4.0 — December 2026</h2>
+      <p>Added batch append transactions and configurable SSE keep-alive heartbeats for long-lived corporate proxies.</p>
+      <ul>
+        <li><strong>Added:</strong> <code>POST /v2/events/batch</code> supporting up to 250 atomic events per request.</li>
+        <li><strong>Added:</strong> <code>heartbeat_ms</code> query parameter on <code>GET /v2/streams/{name}/tail</code>.</li>
+        <li><strong>Improved:</strong> Reduced p99 tail latency by 18% on high-fanout replay streams.</li>
+      </ul>
+    </section>
+
+    <section id="v2-3" data-doc="changelog" hidden>
+      <h2>v2.3.0 — September 2026</h2>
+      <p>Introduced Ed25519 webhook payload signatures and explicit idempotency TTL headers.</p>
+      <ul>
+        <li><strong>Added:</strong> <code>X-Chronicle-Signature-Ed25519</code> header on all webhook deliveries.</li>
+        <li><strong>Added:</strong> <code>Idempotency-TTL</code> response header indicating remaining deduplication window.</li>
+        <li><strong>Deprecated:</strong> Legacy HMAC-SHA1 signature header (scheduled for removal in v3.0).</li>
+      </ul>
+    </section>
+
+    <section id="v2-2" data-doc="changelog" hidden>
+      <h2>v2.2.0 — June 2026</h2>
+      <p>Launched cold-tier S3 snapshot streaming for multi-year compliance log replays.</p>
+      <ul>
+        <li><strong>Added:</strong> Transparent archival replay via <code>GET /v2/streams/{name}/tail?after_seq=0</code>.</li>
+        <li><strong>Fixed:</strong> Cursor resume edge case when sequence gaps occurred during shard splits.</li>
+      </ul>
+    </section>
+
+    <aside id="docs-empty" hidden>
+      <p>No sections on this page match your filter.</p>
+      <button type="button" id="docs-clear-btn">Clear Filter</button>
+    </aside>
+  </main>
+
+  <!-- Sticky Right Rail (<aside> after <main>, with no left sidebar -> auto-unlocks 2-Column Docs Shell!) -->
+  <aside aria-label="On this page">
+    <h3>On This Page</h3>
+    <nav id="toc-nav" aria-label="Table of contents">
+      <a href="#overview" aria-current="location">Overview</a>
+      <a href="#authentication">Authentication</a>
+      <a href="#endpoints">Core Endpoints</a>
+      <a href="#parameters">Parameters</a>
+      <a href="#responses">Response Schemas</a>
+      <a href="#rate-limits">Rate Limits</a>
+    </nav>
+
+    <hr>
+
+    <h4 id="install-sdk">Install SDK</h4>
+    <pre><code>npm i @chronicle/sdk</code></pre>
+
+    <small id="spec-info">API Status: <code>OPERATIONAL</code><br>Spec Version: <code>2026-12</code></small>
+  </aside>
+
+  <footer>
+    <hr>
+    <p><small>Chronicle Engineering Docs · Right-Rail Template</small></p>
+    <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+      <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+    </a>
+  </footer>
+
+  <script>
+    (() => {
+      const DOC_PLACEHOLDERS = new Map([
+        ["api", "Filter endpoints or errors..."],
+        ["guides", "Filter guides or retry rules..."],
+        ["sdks", "Filter SDK languages or snippets..."],
+        ["changelog", "Filter releases or changes..."],
+      ]);
+
+      const docTabs = [...document.querySelectorAll("#doc-nav a[data-doc-tab]")];
+      const tabByDoc = new Map(docTabs.map(a => [a.dataset.docTab, a]));
+      const allSections = [...document.querySelectorAll("main > section[data-doc]")];
+      const sectionById = new Map(allSections.map(s => [s.id, s]));
+      const tocNav = document.getElementById("toc-nav");
+      const searchInput = document.getElementById("docs-search");
+      const searchForm = document.getElementById("docs-search-form");
+      const emptyState = document.getElementById("docs-empty");
+      const clearBtn = document.getElementById("docs-clear-btn");
+
+      let activeDoc = "api";
+      let tocLinks = [];
+      let byId = new Map();
+      let activeSections = [];
+      const visible = new Set();
+      let lockUntil = 0;
+
+      function setLocation(id) {
+        if (!byId.has(id)) return;
+        tocLinks.forEach(a => a.removeAttribute("aria-current"));
+        byId.get(id).setAttribute("aria-current", "location");
+      }
+
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        });
+        if (Date.now() < lockUntil) return;
+        const first = activeSections.find(s => !s.hidden && visible.has(s.id));
+        if (first) setLocation(first.id);
+      }, { rootMargin: "-10% 0px -65% 0px", threshold: [0, 0.25] });
+
+      function rebuildToc() {
+        observer.disconnect();
+        visible.clear();
+        tocNav.replaceChildren();
+        byId = new Map();
+
+        activeSections.forEach((sec, idx) => {
+          const h2 = sec.querySelector("h2");
+          const link = document.createElement("a");
+          link.href = `#${sec.id}`;
+          link.textContent = h2 ? h2.textContent : sec.id;
+          if (idx === 0) link.setAttribute("aria-current", "location");
+          link.addEventListener("click", () => {
+            lockUntil = Date.now() + 700;
+            setLocation(sec.id);
+          });
+          tocNav.appendChild(link);
+          byId.set(sec.id, link);
+          observer.observe(sec);
+        });
+        tocLinks = [...byId.values()];
+      }
+
+      function applyDocsFilter() {
+        const q = searchInput.value.trim().toLowerCase();
+        let matchCount = 0;
+        let firstVisibleId = null;
+
+        activeSections.forEach(sec => {
+          const isHidden = Boolean(q) && !sec.textContent.toLowerCase().includes(q);
+          sec.hidden = isHidden;
+          const tocLink = byId.get(sec.id);
+          if (tocLink) tocLink.hidden = isHidden;
+          if (!isHidden) {
+            matchCount += 1;
+            if (!firstVisibleId && byId.has(sec.id)) firstVisibleId = sec.id;
+          }
+        });
+
+        emptyState.hidden = matchCount > 0;
+        if (firstVisibleId) {
+          setLocation(firstVisibleId);
+        } else {
+          tocLinks.forEach(a => a.removeAttribute("aria-current"));
+        }
+      }
+
+      function showDoc(docKey, pushHash, targetSectionId) {
+        if (!tabByDoc.has(docKey)) return;
+        activeDoc = docKey;
+
+        docTabs.forEach(a => a.removeAttribute("aria-current"));
+        tabByDoc.get(docKey).setAttribute("aria-current", "page");
+
+        searchInput.value = "";
+        searchInput.placeholder = DOC_PLACEHOLDERS.get(docKey) || "Filter documentation...";
+        emptyState.hidden = true;
+
+        activeSections = [];
+        allSections.forEach(sec => {
+          const match = sec.dataset.doc === docKey;
+          sec.hidden = !match;
+          if (match) activeSections.push(sec);
+        });
+
+        rebuildToc();
+
+        if (targetSectionId && byId.has(targetSectionId)) {
+          lockUntil = Date.now() + 700;
+          setLocation(targetSectionId);
+          const el = document.getElementById(targetSectionId);
+          if (el) el.scrollIntoView();
+        } else {
+          window.scrollTo({ top: 0 });
+        }
+
+        if (pushHash) {
+          const nextHash = `#doc-${docKey}`;
+          if (location.hash !== nextHash) history.pushState(null, "", nextHash);
+        }
+      }
+
+      docTabs.forEach(tab => {
+        tab.addEventListener("click", e => {
+          e.preventDefault();
+          showDoc(tab.dataset.docTab, true);
+        });
+      });
+
+      function syncFromHash() {
+        const raw = location.hash.replace(/^#/, "");
+        if (raw.startsWith("doc-")) {
+          const docKey = raw.slice(4);
+          if (tabByDoc.has(docKey)) {
+            showDoc(docKey, false);
+            return;
+          }
+        }
+        if (sectionById.has(raw)) {
+          const sec = sectionById.get(raw);
+          if (sec.dataset.doc !== activeDoc) {
+            showDoc(sec.dataset.doc, false, raw);
+          } else {
+            if (searchInput.value) {
+              searchInput.value = "";
+              applyDocsFilter();
+            }
+            lockUntil = Date.now() + 700;
+            setLocation(raw);
+          }
+          return;
+        }
+        showDoc("api", false);
+      }
+
+      window.addEventListener("hashchange", syncFromHash);
+      window.addEventListener("popstate", syncFromHash);
+
+      window.addEventListener("scroll", () => {
+        if (Date.now() < lockUntil) return;
+        const visibleSections = activeSections.filter(s => !s.hidden);
+        if (!visibleSections.length) return;
+        if (window.scrollY <= 16) {
+          setLocation(visibleSections[0].id);
+        } else if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 16) {
+          setLocation(visibleSections[visibleSections.length - 1].id);
+        }
+      }, { passive: true });
+
+      searchInput.addEventListener("input", () => {
+        if (!searchInput.value.trim()) applyDocsFilter();
+      });
+      searchInput.addEventListener("search", () => {
+        if (!searchInput.value.trim()) applyDocsFilter();
+      });
+      searchForm.addEventListener("submit", e => {
+        e.preventDefault();
+        applyDocsFilter();
+      });
+
+      clearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        applyDocsFilter();
+        searchInput.focus();
+      });
+
+      syncFromHash();
+    })();
+  </script>
+</body>
+</html>

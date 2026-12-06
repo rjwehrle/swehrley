@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Foundry Cloud — Account &amp; Workspace Settings</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #4a5532;
+    }
+  </style>
+</head>
+<body>
+  <!-- Left Sidebar Rail (Workstation Shell) -->
+  <aside aria-label="Settings navigation">
+    <hgroup>
+      <h1>Foundry Cloud</h1>
+      <small>Workspace Admin</small>
+    </hgroup>
+
+    <nav id="settings-nav" aria-label="Settings sections">
+      <a href="#general" aria-current="page"><span>General</span><code>ORG</code></a>
+      <a href="#appearance"><span>Appearance &amp; Theme</span><code>CSS</code></a>
+      <a href="#security"><span>Security &amp; API Keys</span><code id="nav-token-count">3</code></a>
+      <a href="#notifications"><span>Notifications</span><code>ON</code></a>
+      <a href="#danger"><span>Danger Zone</span><code>!</code></a>
+    </nav>
+
+    <footer>
+      <span>Org ID: <code>org_01J9F4K2</code></span>
+      <span>Region: <code id="sidebar-region">eu-west-1</code></span>
+      <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+        <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+      </a>
+    </footer>
+  </aside>
+
+  <!-- Compact Top Command Bar -->
+  <header>
+    <h2 id="view-heading">General Settings</h2>
+    <code id="topbar-org-meta">ORG: foundry-core · PLAN: TEAM · EU-WEST</code>
+    <menu aria-label="Workspace actions">
+      <output id="save-status">All changes saved</output>
+      <button type="button" id="reset-theme-btn">Reset Defaults</button>
+    </menu>
+  </header>
+
+  <!-- Independently Scrollable Settings Canvas -->
+  <main id="settings-canvas">
+    <section id="general">
+      <h2>General Organization Profile</h2>
+      <form id="general-form" method="post">
+        <fieldset>
+          <legend>Organization Profile</legend>
+
+          <label for="org-name">Workspace Name</label>
+          <input id="org-name" type="text" required value="Foundry Core Engineering">
+
+          <label for="org-domain">Primary Domain</label>
+          <input id="org-domain" type="url" required value="https://foundry-core.internal">
+
+          <label for="org-slug">Immutable Org Slug</label>
+          <input id="org-slug" type="text" value="foundry-core" disabled>
+
+          <label for="org-billing">Billing Contact Email</label>
+          <input id="org-billing" type="email" required value="finance-ops@foundry.example">
+
+          <label for="org-cert">mTLS Client CA Certificate (.pem / .crt)</label>
+          <input id="org-cert" type="file" accept=".pem,.crt,.cer">
+
+          <label for="org-region">Default Compute Region</label>
+          <select id="org-region">
+            <optgroup label="Europe">
+              <option value="eu-west-1" selected>eu-west-1 (Dublin)</option>
+              <option value="eu-central-1">eu-central-1 (Frankfurt)</option>
+            </optgroup>
+            <optgroup label="North America">
+              <option value="us-east-1">us-east-1 (Virginia)</option>
+              <option value="us-west-2">us-west-2 (Oregon)</option>
+            </optgroup>
+            <optgroup label="Asia-Pacific">
+              <option value="ap-northeast-1">ap-northeast-1 (Tokyo)</option>
+            </optgroup>
+          </select>
+        </fieldset>
+        <footer>
+          <button type="reset">Reset</button>
+          <button type="submit">Save Profile</button>
+        </footer>
+      </form>
+    </section>
+
+    <section id="appearance" hidden>
+      <h2>Appearance &amp; Theme</h2>
+      <form id="appearance-form" method="post">
+        <fieldset>
+          <legend>Workstation Theme &amp; Retention</legend>
+
+          <label for="accent-picker">Workspace Accent Color (<code>--accent</code>)</label>
+          <input id="accent-picker" type="color" value="#4a5532">
+          <output id="accent-hex">#4a5532</output>
+
+          <label for="retention-range">Audit Log Retention Window: <output id="retention-out">90 days</output></label>
+          <input id="retention-range" type="range" min="7" max="365" value="90">
+
+          <fieldset>
+            <legend>Default Session Mode</legend>
+            <label><input type="radio" name="session-mode" value="standard" checked> Standard Workstation (8h idle timeout)</label>
+            <label><input type="radio" name="session-mode" value="strict"> High-Security Bastion (30m timeout + FIDO2 re-auth)</label>
+            <label><input type="radio" name="session-mode" value="readonly"> Read-Only Auditor Console (mutations disabled)</label>
+          </fieldset>
+        </fieldset>
+        <footer>
+          <button type="button" id="restore-olive-btn">Restore Archival Olive</button>
+          <button type="submit">Save Preferences</button>
+        </footer>
+      </form>
+    </section>
+
+    <section id="security" hidden>
+      <h2>Security &amp; API Keys</h2>
+
+      <table>
+        <caption>Active Organization API Tokens</caption>
+        <thead>
+          <tr>
+            <th>Token Label</th>
+            <th>Prefix</th>
+            <th>Scopes</th>
+            <th>Last Used</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="token-tbody">
+          <tr data-token="true">
+            <th>CI Release Publisher</th>
+            <td><code>fnd_demo_8a91</code></td>
+            <td><code>builds:write, artifacts:read</code></td>
+            <td>4 minutes ago</td>
+            <td>Active · 90 days</td>
+            <td><button type="button" data-action="revoke">Revoke</button></td>
+          </tr>
+          <tr data-token="true">
+            <th>Terraform State Sync</th>
+            <td><code>fnd_demo_3c04</code></td>
+            <td><code>infra:read, infra:plan</code></td>
+            <td>2 hours ago</td>
+            <td>Active · 90 days</td>
+            <td><button type="button" data-action="revoke">Revoke</button></td>
+          </tr>
+          <tr data-token="true">
+            <th>SIEM Audit Exporter</th>
+            <td><code>fnd_demo_7e12</code></td>
+            <td><code>audit:read</code></td>
+            <td>19 minutes ago</td>
+            <td>Active · 180 days</td>
+            <td><button type="button" data-action="revoke">Revoke</button></td>
+          </tr>
+          <tr id="token-empty-row" hidden>
+            <td colspan="6">No active API tokens.</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="5">Active Tokens</th>
+            <td id="token-total">3 keys</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <form id="webhook-secret-form" method="post">
+        <fieldset>
+          <legend>Webhook Signing &amp; Key Issuance</legend>
+
+          <label for="signing-secret">HMAC-SHA256 Webhook Signing Secret (Read-Only)</label>
+          <input id="signing-secret" type="password" readonly autocomplete="off" spellcheck="false" value="whsec_demo_example_not_a_real_secret">
+
+          <button type="button" id="toggle-secret-btn" aria-pressed="false">Reveal</button>
+          <button type="button" id="copy-secret-btn">Copy Secret</button>
+          <button type="button" id="open-token-dialog-btn">Generate API Token</button>
+        </fieldset>
+      </form>
+    </section>
+
+    <section id="notifications" hidden>
+      <h2>Notifications &amp; Webhooks</h2>
+      <form id="notifications-form" method="post">
+        <fieldset>
+          <legend>Alert Routing</legend>
+
+          <label><input type="checkbox" checked> Deploy failures &amp; canary rollbacks</label>
+          <label><input type="checkbox" checked> Billing thresholds (80% &amp; 100% of monthly cap)</label>
+          <label><input type="checkbox" checked> New SSH or FIDO2 security key added to workspace</label>
+          <label><input type="checkbox"> Weekly engineering reliability digest (Mondays 09:00 UTC)</label>
+
+          <label for="webhook-url">Incident Webhook Endpoint</label>
+          <input id="webhook-url" type="url" required value="https://hooks.foundry.internal/v1/alerts">
+        </fieldset>
+        <footer>
+          <button type="reset">Revert</button>
+          <button type="submit">Save Routing</button>
+        </footer>
+      </form>
+    </section>
+
+    <section id="danger" hidden>
+      <article>
+        <header>
+          <h3>Danger Zone</h3>
+          <small>IRREVERSIBLE</small>
+        </header>
+
+        <aside>
+          <p><mark>WARNING</mark> Deleting the <strong>foundry-core</strong> workspace permanently revokes all API keys, purges encrypted build artifacts, and cancels active compute runners. This operation cannot be undone.</p>
+        </aside>
+
+        <menu aria-label="Danger zone actions">
+          <button type="button" id="open-delete-dialog-btn">Delete Workspace…</button>
+        </menu>
+
+        <footer>
+          <span>Requires Owner role + org slug verification</span>
+          <code>foundry-core</code>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <!-- Bottom OS Status Bar -->
+  <footer>
+    <span>Foundry Cloud Control Plane · Settings Template</span>
+    <span><code>SESSION: TLS 1.3</code> · <code>ADMIN: r.wehrle</code></span>
+  </footer>
+
+  <!-- Generate API Token Dialog -->
+  <dialog id="token-dialog">
+    <header>
+      <h3>Generate API Token</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <form id="token-form" method="post">
+      <fieldset>
+        <legend>Token Scope</legend>
+
+        <label for="tok-label">Token Label</label>
+        <input id="tok-label" type="text" required placeholder="e.g., Nightly Backup Runner">
+
+        <label for="tok-scope">Permission Preset</label>
+        <select id="tok-scope">
+          <option value="audit:read">Read-Only Auditor (audit:read)</option>
+          <option value="builds:write, artifacts:read" selected>CI Publisher (builds:write, artifacts:read)</option>
+          <option value="infra:read, infra:write">Infrastructure Admin (infra:read, infra:write)</option>
+        </select>
+
+        <label for="tok-expiry">Expiration</label>
+        <select id="tok-expiry">
+          <option value="30 days">30 days</option>
+          <option value="90 days" selected>90 days</option>
+          <option value="180 days">180 days</option>
+        </select>
+      </fieldset>
+    </form>
+    <footer>
+      <button type="button" id="cancel-token-dialog-btn">Cancel</button>
+      <button type="submit" form="token-form">Issue Token</button>
+    </footer>
+  </dialog>
+
+  <!-- Delete Workspace Confirmation Dialog -->
+  <dialog id="delete-dialog">
+    <header>
+      <h3>Confirm Workspace Deletion</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <form id="delete-form" method="post">
+      <p>Type the immutable organization slug <code>foundry-core</code> below to confirm permanent deletion of this workspace.</p>
+      <fieldset>
+        <legend>Verification</legend>
+        <label for="delete-confirm-input">Organization Slug</label>
+        <input id="delete-confirm-input" type="text" required placeholder="foundry-core" autocomplete="off" spellcheck="false" autocapitalize="none">
+      </fieldset>
+      <output id="delete-feedback" hidden></output>
+    </form>
+    <footer>
+      <button type="button" id="cancel-delete-dialog-btn">Cancel</button>
+      <button type="submit" form="delete-form" id="delete-submit-btn" disabled>Permanently Delete</button>
+    </footer>
+  </dialog>
+
+  <script>
+    (function () {
+      const DEFAULT_ACCENT = '#4a5532';
+      const ALLOWED_SCOPES = new Set([
+        'audit:read',
+        'builds:write, artifacts:read',
+        'infra:read, infra:write'
+      ]);
+      const ALLOWED_EXPIRIES = new Set(['30 days', '90 days', '180 days']);
+      const REGION_LABELS = new Map([
+        ['eu-west-1', 'EU-WEST'],
+        ['eu-central-1', 'EU-CENTRAL'],
+        ['us-east-1', 'US-EAST'],
+        ['us-west-2', 'US-WEST'],
+        ['ap-northeast-1', 'AP-NORTHEAST']
+      ]);
+
+      const VIEW_TITLES = new Map([
+        ['general', 'General Settings'],
+        ['appearance', 'Appearance & Theme'],
+        ['security', 'Security & API Keys'],
+        ['notifications', 'Notifications & Webhooks'],
+        ['danger', 'Danger Zone']
+      ]);
+      const navLinks = Array.from(document.querySelectorAll('#settings-nav a[href^="#"]'));
+      const navById = new Map(navLinks.map((link) => [link.getAttribute('href').slice(1), link]));
+      const sections = Array.from(navById.keys())
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+      const canvas = document.getElementById('settings-canvas');
+      const viewHeading = document.getElementById('view-heading');
+      const saveStatus = document.getElementById('save-status');
+      const topbarOrgMeta = document.getElementById('topbar-org-meta');
+      const sidebarRegion = document.getElementById('sidebar-region');
+      const orgRegionSelect = document.getElementById('org-region');
+
+      function setStatus(msg) {
+        saveStatus.textContent = msg;
+      }
+
+      function showView(id, pushHash) {
+        if (!navById.has(id)) return;
+        sections.forEach((sec) => { sec.hidden = sec.id !== id; });
+        navLinks.forEach((link) => link.removeAttribute('aria-current'));
+        navById.get(id).setAttribute('aria-current', 'page');
+        if (viewHeading && VIEW_TITLES.has(id)) {
+          viewHeading.textContent = VIEW_TITLES.get(id);
+        }
+        canvas.scrollTop = 0;
+        if (pushHash && location.hash !== '#' + id) {
+          history.pushState(null, '', '#' + id);
+        }
+      }
+
+      navLinks.forEach((link) => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          showView(link.getAttribute('href').slice(1), true);
+        });
+      });
+
+      function syncFromHash() {
+        const id = location.hash.replace(/^#/, '');
+        showView(navById.has(id) ? id : 'general', false);
+      }
+
+      window.addEventListener('hashchange', syncFromHash);
+      window.addEventListener('popstate', syncFromHash);
+      syncFromHash();
+
+      // Live --accent Color Picker
+      const accentPicker = document.getElementById('accent-picker');
+      const accentHex = document.getElementById('accent-hex');
+      accentPicker.addEventListener('input', () => {
+        document.documentElement.style.setProperty('--accent', accentPicker.value);
+        accentHex.textContent = accentPicker.value;
+        setStatus('Previewing accent ' + accentPicker.value);
+      });
+
+      function restoreOlive() {
+        document.documentElement.style.setProperty('--accent', DEFAULT_ACCENT);
+        accentPicker.value = DEFAULT_ACCENT;
+        accentHex.textContent = DEFAULT_ACCENT;
+        setStatus('Restored default theme (' + DEFAULT_ACCENT + ')');
+      }
+
+      document.getElementById('restore-olive-btn').addEventListener('click', restoreOlive);
+      document.getElementById('reset-theme-btn').addEventListener('click', () => {
+        restoreOlive();
+        document.getElementById('retention-range').value = '90';
+        document.getElementById('retention-out').textContent = '90 days';
+        const stdRadio = document.querySelector('input[name="session-mode"][value="standard"]');
+        if (stdRadio) stdRadio.checked = true;
+        setStatus('Restored default preferences');
+      });
+
+      // Live Audit Retention Slider
+      const retentionRange = document.getElementById('retention-range');
+      const retentionOut = document.getElementById('retention-out');
+      retentionRange.addEventListener('input', () => {
+        retentionOut.textContent = retentionRange.value + ' days';
+      });
+
+      // Form Save Feedback & Region Sync
+      document.getElementById('general-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const region = orgRegionSelect.value;
+        if (REGION_LABELS.has(region)) {
+          sidebarRegion.textContent = region;
+          topbarOrgMeta.textContent = 'ORG: foundry-core · PLAN: TEAM · ' + REGION_LABELS.get(region);
+        }
+        const now = new Date().toTimeString().slice(0, 8);
+        setStatus('Profile saved at ' + now);
+      });
+
+      ['appearance-form', 'notifications-form'].forEach((formId) => {
+        document.getElementById(formId).addEventListener('submit', (e) => {
+          e.preventDefault();
+          const now = new Date().toTimeString().slice(0, 8);
+          setStatus('Saved at ' + now);
+        });
+      });
+
+      document.getElementById('webhook-secret-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+      });
+
+      // Signing Secret Reveal & Clipboard Copy
+      const secretInput = document.getElementById('signing-secret');
+      const toggleSecretBtn = document.getElementById('toggle-secret-btn');
+
+      toggleSecretBtn.addEventListener('click', () => {
+        const revealed = toggleSecretBtn.getAttribute('aria-pressed') === 'true';
+        const nextRevealed = !revealed;
+        secretInput.type = nextRevealed ? 'text' : 'password';
+        toggleSecretBtn.setAttribute('aria-pressed', String(nextRevealed));
+        toggleSecretBtn.textContent = nextRevealed ? 'Hide' : 'Reveal';
+      });
+
+      document.getElementById('copy-secret-btn').addEventListener('click', () => {
+        const val = secretInput.value;
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+          setStatus('Clipboard unavailable — copy manually');
+          return;
+        }
+        navigator.clipboard.writeText(val).then(
+          () => setStatus('Signing secret copied'),
+          () => setStatus('Clipboard copy blocked')
+        );
+      });
+
+      // API Tokens Lifecycle (Create & Delegated Revoke)
+      const tokenDialog = document.getElementById('token-dialog');
+      const tokenTbody = document.getElementById('token-tbody');
+      const tokenEmptyRow = document.getElementById('token-empty-row');
+      const tokenTotal = document.getElementById('token-total');
+      const navTokenCount = document.getElementById('nav-token-count');
+
+      function generateDemoPrefix() {
+        const bytes = new Uint8Array(2);
+        crypto.getRandomValues(bytes);
+        const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        return 'fnd_demo_' + hex;
+      }
+
+      function syncTokenCounts() {
+        const count = tokenTbody.querySelectorAll('tr[data-token]').length;
+        tokenTotal.textContent = count + (count === 1 ? ' key' : ' keys');
+        navTokenCount.textContent = String(count);
+        tokenEmptyRow.hidden = count > 0;
+      }
+
+      document.getElementById('open-token-dialog-btn').addEventListener('click', () => {
+        tokenDialog.showModal();
+      });
+
+      document.getElementById('cancel-token-dialog-btn').addEventListener('click', () => {
+        tokenDialog.close();
+      });
+
+      tokenTbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="revoke"]');
+        if (!btn) return;
+        const row = btn.closest('tr[data-token]');
+        if (!row) return;
+        const label = row.querySelector('th') ? row.querySelector('th').textContent : 'API token';
+        row.remove();
+        syncTokenCounts();
+        setStatus('Revoked token: ' + label);
+      });
+
+      document.getElementById('token-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const label = document.getElementById('tok-label').value.trim();
+        const rawScope = document.getElementById('tok-scope').value;
+        const rawExpiry = document.getElementById('tok-expiry').value;
+        const scope = ALLOWED_SCOPES.has(rawScope) ? rawScope : 'audit:read';
+        const expiry = ALLOWED_EXPIRIES.has(rawExpiry) ? rawExpiry : '90 days';
+        if (!label) return;
+
+        const prefix = generateDemoPrefix();
+        const tr = document.createElement('tr');
+        tr.dataset.token = 'true';
+
+        const thLabel = document.createElement('th');
+        thLabel.textContent = label;
+
+        const tdPrefix = document.createElement('td');
+        const codePrefix = document.createElement('code');
+        codePrefix.textContent = prefix;
+        tdPrefix.appendChild(codePrefix);
+
+        const tdScope = document.createElement('td');
+        const codeScope = document.createElement('code');
+        codeScope.textContent = scope;
+        tdScope.appendChild(codeScope);
+
+        const tdUsed = document.createElement('td');
+        tdUsed.textContent = 'Just now';
+
+        const tdStatus = document.createElement('td');
+        tdStatus.textContent = 'Active · Expires in ' + expiry;
+
+        const tdAction = document.createElement('td');
+        const revokeBtn = document.createElement('button');
+        revokeBtn.type = 'button';
+        revokeBtn.dataset.action = 'revoke';
+        revokeBtn.textContent = 'Revoke';
+        tdAction.appendChild(revokeBtn);
+
+        tr.append(thLabel, tdPrefix, tdScope, tdUsed, tdStatus, tdAction);
+        tokenTbody.insertBefore(tr, tokenEmptyRow);
+
+        syncTokenCounts();
+        setStatus('Issued token ' + prefix);
+        e.target.reset();
+        tokenDialog.close();
+      });
+
+      // Danger Zone Slug Verification
+      const deleteDialog = document.getElementById('delete-dialog');
+      const deleteForm = document.getElementById('delete-form');
+      const delInput = document.getElementById('delete-confirm-input');
+      const delSubmit = document.getElementById('delete-submit-btn');
+      const delFeedback = document.getElementById('delete-feedback');
+
+      document.getElementById('open-delete-dialog-btn').addEventListener('click', () => {
+        deleteDialog.showModal();
+      });
+
+      document.getElementById('cancel-delete-dialog-btn').addEventListener('click', () => {
+        deleteDialog.close();
+      });
+
+      deleteDialog.addEventListener('close', () => {
+        deleteForm.reset();
+        delSubmit.disabled = true;
+        delFeedback.textContent = '';
+        delFeedback.hidden = true;
+      });
+
+      delInput.addEventListener('input', () => {
+        delSubmit.disabled = delInput.value !== 'foundry-core';
+      });
+
+      deleteForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (delInput.value !== 'foundry-core') return;
+        delFeedback.textContent =
+          'Deletion safeguard verified for foundry-core. Demo template — workspace preserved.';
+        delFeedback.hidden = false;
+        setStatus('Deletion verified (demo)');
+      });
+
+      syncTokenCounts();
+    })();
+  </script>
+</body>
+</html>

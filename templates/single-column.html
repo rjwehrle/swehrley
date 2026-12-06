@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HeliosDB v4.2 Engineering Report — swehrley Single-Column Template</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #1e548e;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HeliosDB v4.2 Release Report</h1>
+    <p>Write-ahead log compaction, deterministic snapshot streaming, and zero-copy B-tree page reads.</p>
+    <code>$ heliosctl upgrade --channel=stable --verify-checksum</code>
+    <nav aria-label="Report sections">
+      <a href="#summary" aria-current="page">Summary</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#migration">Migration</a>
+      <a href="#changelog">Changelog</a>
+      <a href="#feedback">Feedback</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="summary">
+      <h2>Executive Summary</h2>
+      <p>HeliosDB 4.2 replaces the legacy buffered WAL writer with a direct-I/O ring journal that cuts 99th-percentile write latency by <strong>41%</strong> on NVMe arrays while preserving strict serializable isolation across multi-region replicas.</p>
+
+      <aside>
+        <p><strong>Upgrade Advisory:</strong> Clusters running <mark>4.0.x</mark> must first upgrade to <code>4.1.6</code> before enabling the v2 page checksum header. Rolling upgrades from <code>4.1.x</code> require zero downtime.</p>
+      </aside>
+
+      <blockquote>
+        <p>During our 72-hour soak test on 18 TB of production time-series partitions, tail write latency dropped from 19.4 ms to 11.1 ms with zero compaction stalls.</p>
+        <cite>— Priya Ramanathan, Principal Storage Engineer</cite>
+      </blockquote>
+
+      <figure>
+        <svg viewBox="0 0 640 160" width="640" height="160" role="img" aria-label="HeliosDB v4.2 write path diagram">
+          <rect x="14" y="50" width="120" height="60" fill="#f4f6f5" stroke="var(--accent)" stroke-width="2" />
+          <text x="74" y="76" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#131715">SQL Client</text>
+          <text x="74" y="96" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#505754">Wire Proto v3</text>
+
+          <line x1="134" y1="80" x2="180" y2="80" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="180,75 190,80 180,85" fill="var(--accent)" />
+
+          <rect x="190" y="42" width="160" height="76" fill="var(--accent)" />
+          <text x="270" y="74" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#ffffff">WAL Ring Buffer</text>
+          <text x="270" y="95" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#e8ecea">O_DIRECT · CRC32C</text>
+
+          <line x1="350" y1="80" x2="396" y2="80" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="396,75 406,80 396,85" fill="var(--accent)" />
+
+          <rect x="406" y="50" width="218" height="60" fill="#f4f6f5" stroke="var(--accent)" stroke-width="2" />
+          <text x="515" y="76" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#131715">Zero-Copy B-Tree Pages</text>
+          <text x="515" y="96" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#505754">64 KiB Aligned · NVMe</text>
+        </svg>
+        <figcaption><strong>Fig 1.</strong> Simplified HeliosDB v4.2 write pipeline bypassing double OS page-cache copies.</figcaption>
+      </figure>
+    </section>
+
+    <hr>
+
+    <section id="benchmarks">
+      <h2>Throughput &amp; Latency Benchmarks</h2>
+      <p>Measured on 3-node bare-metal clusters (<code>64 vCPU</code>, <code>256 GiB RAM</code>, dual <code>3.84 TB Gen4 NVMe</code>) running YCSB Workload A (50% read / 50% update) over 60 minutes.</p>
+
+      <table>
+        <caption>YCSB Workload A — v4.1.6 vs v4.2.0</caption>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>v4.1.6</th>
+            <th>v4.2.0</th>
+            <th>Delta</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Sustained Throughput</th>
+            <td>118,400 ops/s</td>
+            <td>164,920 ops/s</td>
+            <td>+39.3%</td>
+          </tr>
+          <tr>
+            <th>p50 Write Latency</th>
+            <td>2.8 ms</td>
+            <td>1.7 ms</td>
+            <td>-39.3%</td>
+          </tr>
+          <tr>
+            <th>p99 Write Latency</th>
+            <td>19.4 ms</td>
+            <td>11.1 ms</td>
+            <td>-42.8%</td>
+          </tr>
+          <tr>
+            <th>Compaction Write Amp</th>
+            <td>4.6x</td>
+            <td>2.9x</td>
+            <td>-37.0%</td>
+          </tr>
+          <tr>
+            <th>Snapshot Resume Time</th>
+            <td>48.2 s</td>
+            <td>12.6 s</td>
+            <td>-73.9%</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="3">Hardware Profile</th>
+            <td>NVMe Gen4 RAID-10</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <fieldset>
+        <legend>Post-Upgrade Resource Utilization</legend>
+        <label for="cpu-meter">CPU Load (Nominal): <output>34%</output></label>
+        <meter id="cpu-meter" value="34" min="0" max="100" low="60" high="85" optimum="20">34%</meter>
+
+        <label for="wal-meter">WAL Ring Headroom (Elevated): <output>68%</output></label>
+        <meter id="wal-meter" value="68" min="0" max="100" low="60" high="85" optimum="20">68%</meter>
+
+        <label for="rollout-prog">Global Canary Rollout: <output>82%</output></label>
+        <progress id="rollout-prog" max="100" value="82">82%</progress>
+      </fieldset>
+    </section>
+
+    <hr>
+
+    <section id="migration">
+      <h2>Enabling the v2 Ring Journal</h2>
+      <p>Update <code>/etc/heliosdb/storage.toml</code> on each replica, drain active transactions, and reload with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> or <code>heliosctl reload</code>:</p>
+
+      <pre><code>[storage.wal]
+engine = "ring_direct_v2"
+segment_size_mb = 256
+checksum = "crc32c_hw"
+sync_interval_ms = 5
+
+[storage.compaction]
+max_background_workers = 6
+rate_limit_mb_sec = 480</code></pre>
+
+      <dl>
+        <dt><code>engine</code></dt>
+        <dd>Selects the direct-I/O ring journal. Falls back safely to <code>buffered_v1</code> on filesystems without <code>O_DIRECT</code> support.</dd>
+        <dt><code>checksum</code></dt>
+        <dd>Uses hardware SSE4.2 / ARMv8 CRC32C instructions to verify every 64 KiB page boundary on read.</dd>
+        <dt><code>rate_limit_mb_sec</code></dt>
+        <dd>Caps background compaction throughput so foreground OLTP queries maintain predictable tail latency.</dd>
+      </dl>
+    </section>
+
+    <hr>
+
+    <section id="changelog">
+      <h2>Detailed Changelog</h2>
+
+      <details open>
+        <summary>Storage Engine (4 changes)</summary>
+        <ul>
+          <li>Added <code>ring_direct_v2</code> WAL engine with lock-free group commit batching.</li>
+          <li>Implemented incremental snapshot checkpoints using Merkle page diffs.</li>
+          <li>Reduced B-tree leaf split contention under high-cardinality UUID keys.</li>
+          <li>Fixed rare page-cache eviction storm during concurrent index builds.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Query Planner &amp; SQL Compatibility (3 changes)</summary>
+        <ul>
+          <li>Added hash semi-join pushdown for correlated <code>EXISTS</code> subqueries.</li>
+          <li>Improved histogram selectivity estimates for composite JSONB predicates.</li>
+          <li>Added <code>EXPLAIN (BUFFERS, WAL)</code> execution telemetry columns.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>Operations &amp; CLI Tooling (3 changes)</summary>
+        <ul>
+          <li>Added <code>heliosctl doctor --deep</code> to verify disk alignment and kernel I/O schedulers.</li>
+          <li>Exported OpenMetrics histograms for WAL fsync and replica lag.</li>
+          <li>Deprecated legacy <code>--unsafe-sync=off</code> flag (scheduled for removal in v5.0).</li>
+        </ul>
+      </details>
+    </section>
+
+    <hr>
+
+    <section id="feedback">
+      <h2>Release Feedback</h2>
+      <form id="feedback-form" method="post">
+        <fieldset>
+          <legend>Submit Field Report</legend>
+          <label for="rep-email">Engineering Contact</label>
+          <input id="rep-email" type="email" autocomplete="email" required placeholder="ops@example.com">
+
+          <label for="rep-env">Deployment Environment</label>
+          <select id="rep-env">
+            <option value="bare-metal">Bare-Metal Linux (NVMe)</option>
+            <option value="cloud-vm">Cloud VM (EBS / Persistent Disk)</option>
+            <option value="k8s">Kubernetes StatefulSet</option>
+          </select>
+
+          <label for="rep-notes">Observations &amp; Benchmark Notes</label>
+          <textarea id="rep-notes" placeholder="Share latency observations, hardware specs, or regressions..."></textarea>
+
+          <label><input type="checkbox" checked> Notify me when v4.2.1 patch notes publish</label>
+
+          <button type="submit">Send Report</button>
+          <button type="reset">Clear</button>
+        </fieldset>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="feedback-dialog">
+    <header>
+      <h3>Field Report Queued</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <p>Your release feedback has been recorded locally for this template demo. No network request was sent.</p>
+    <dl>
+      <dt>Engineering Contact</dt>
+      <dd id="fb-out-email"></dd>
+      <dt>Deployment Environment</dt>
+      <dd id="fb-out-env"></dd>
+      <dt>Notes</dt>
+      <dd id="fb-out-notes"></dd>
+    </dl>
+    <footer>
+      <form method="dialog"><button type="submit">Done</button></form>
+    </footer>
+  </dialog>
+
+  <footer>
+    <hr>
+    <p><small>HeliosDB Storage Group · Document Template</small></p>
+    <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+      <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+    </a>
+  </footer>
+
+  <script>
+    (() => {
+      const navLinks = [...document.querySelectorAll('body > header nav a[href^="#"]')];
+      const byId = new Map(navLinks.map(a => [a.getAttribute("href").slice(1), a]));
+      const sections = [...byId.keys()].map(id => document.getElementById(id)).filter(Boolean);
+      const visible = new Set();
+      let lockUntil = 0;
+
+      function setCurrent(id) {
+        if (!byId.has(id)) return;
+        navLinks.forEach(a => a.removeAttribute("aria-current"));
+        byId.get(id).setAttribute("aria-current", "page");
+      }
+
+      navLinks.forEach(a => {
+        a.addEventListener("click", () => {
+          lockUntil = Date.now() + 700;
+          setCurrent(a.getAttribute("href").slice(1));
+        });
+      });
+
+      window.addEventListener("hashchange", () => {
+        const id = location.hash.slice(1);
+        if (byId.has(id)) {
+          lockUntil = Date.now() + 700;
+          setCurrent(id);
+        }
+      });
+
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        });
+        if (Date.now() < lockUntil) return;
+        const first = sections.find(s => visible.has(s.id));
+        if (first) setCurrent(first.id);
+      }, { rootMargin: "-10% 0px -65% 0px", threshold: [0, 0.25] });
+
+      sections.forEach(s => observer.observe(s));
+
+      window.addEventListener("scroll", () => {
+        if (Date.now() < lockUntil || !sections.length) return;
+        if (window.scrollY <= 16) {
+          setCurrent(sections[0].id);
+        } else if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 16) {
+          setCurrent(sections[sections.length - 1].id);
+        }
+      }, { passive: true });
+
+      if (location.hash) setCurrent(location.hash.slice(1));
+
+      const feedbackForm = document.getElementById("feedback-form");
+      const feedbackDialog = document.getElementById("feedback-dialog");
+      const emailInput = document.getElementById("rep-email");
+      const envSelect = document.getElementById("rep-env");
+      const notesInput = document.getElementById("rep-notes");
+      const outEmail = document.getElementById("fb-out-email");
+      const outEnv = document.getElementById("fb-out-env");
+      const outNotes = document.getElementById("fb-out-notes");
+
+      feedbackForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const selectedOption = envSelect.options[envSelect.selectedIndex];
+        outEmail.textContent = emailInput.value.trim();
+        outEnv.textContent = selectedOption ? selectedOption.textContent : envSelect.value;
+        outNotes.textContent = notesInput.value.trim() || "(No additional notes provided)";
+        feedbackForm.reset();
+        feedbackDialog.showModal();
+      });
+    })();
+  </script>
+</body>
+</html>

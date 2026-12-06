@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Triage — Production Incident &amp; Engineering Issue Inbox</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #7d2238;
+    }
+  </style>
+</head>
+<body>
+  <!-- 1st <aside> (210px): Views & Queue Filters -->
+  <aside aria-label="Views">
+    <hgroup>
+      <h1>Triage</h1>
+      <small>Incident Inbox · Prod</small>
+    </hgroup>
+
+    <nav id="view-nav" aria-label="Issue queues">
+      <a href="#view-open" data-view="open" aria-current="page"><span>All Open</span><code id="count-open">4</code></a>
+      <a href="#view-mine" data-view="mine"><span>Assigned to Me</span><code id="count-mine">2</code></a>
+      <a href="#view-sev1" data-view="sev1"><span>SEV-1 Critical</span><code id="count-sev1">2</code></a>
+      <a href="#view-resolved" data-view="resolved"><span>Resolved</span><code id="count-resolved">1</code></a>
+    </nav>
+
+    <fieldset>
+      <legend>Team Filter</legend>
+      <label for="team-filter">Owning Squad</label>
+      <select id="team-filter">
+        <option value="all">All Squads</option>
+        <option value="payments">Payments</option>
+        <option value="storage">Storage</option>
+        <option value="edge">Edge</option>
+        <option value="auth">Identity</option>
+      </select>
+    </fieldset>
+
+    <footer>
+      <span>On-Call: <code>m.chen</code></span>
+      <span>Pager: <code>ARMED</code></span>
+      <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+        <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+      </a>
+    </footer>
+  </aside>
+
+  <!-- 2nd <aside> (310px): Selectable Issue Queue -->
+  <aside aria-label="Issue queue">
+    <h2>Queue</h2>
+    <search aria-label="Filter issues">
+      <input id="queue-search" type="search" aria-label="Filter issues" placeholder="Search ID, service, or title...">
+    </search>
+
+    <nav id="issue-list" aria-label="Issues">
+      <a href="#TRG-418" data-id="TRG-418" aria-current="page">
+        <strong>TRG-418 · Checkout webhook timeout spike</strong>
+        <small>SEV-1 · payments-api · 14m ago</small>
+      </a>
+      <a href="#TRG-415" data-id="TRG-415">
+        <strong>TRG-415 · Replica lag exceeding 12s in eu-west</strong>
+        <small>SEV-1 · pg-shard-04 · 41m ago</small>
+      </a>
+      <a href="#TRG-412" data-id="TRG-412">
+        <strong>TRG-412 · TLS session ticket rotation warning</strong>
+        <small>SEV-2 · edge-ingress · 2h ago</small>
+      </a>
+      <a href="#TRG-409" data-id="TRG-409">
+        <strong>TRG-409 · OAuth token refresh burst returns 429</strong>
+        <small>SEV-2 · auth-broker · 5h ago</small>
+      </a>
+      <a href="#TRG-404" data-id="TRG-404">
+        <strong>TRG-404 · Stale Redis connection pool leak</strong>
+        <small>SEV-3 · ledger-worker · 1d ago</small>
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Active Issue Command Header -->
+  <header>
+    <h2 id="active-title">TRG-418 · Checkout webhook timeout spike</h2>
+    <code id="active-meta">OPEN · SEV-1 · SLA 18m</code>
+    <menu aria-label="Incident actions">
+      <button type="button" id="resolve-btn" aria-pressed="false">Resolve</button>
+      <button type="submit" id="new-issue-btn">+ New Issue</button>
+    </menu>
+  </header>
+
+  <!-- Active Issue Detail & Triage Thread -->
+  <main>
+    <article id="detail-brief">
+      <header>
+        <h3>Incident Brief &amp; Telemetry</h3>
+        <small id="detail-badge">OPEN · SEV-1</small>
+      </header>
+
+      <p id="detail-summary">Stripe settlement webhooks hitting <code>/v2/webhooks/settlement</code> began timing out after deploy <code>rel-2026.12.05.4</code>. Upstream retry queues are growing at 340 req/min while DB lock waits climb on <code>ledger_entries</code>.</p>
+
+      <dl>
+        <dt>Severity</dt>
+        <dd id="meta-severity"><mark>SEV-1 Critical</mark></dd>
+        <dt>Service &amp; Squad</dt>
+        <dd id="meta-service"><code>payments-api</code> (Payments Core)</dd>
+        <dt>Assignee</dt>
+        <dd id="meta-assignee">Maya Chen (<code>m.chen</code>)</dd>
+        <dt>SLA Budget</dt>
+        <dd id="meta-sla">86% consumed — 18 minutes remaining before escalation</dd>
+      </dl>
+
+      <label for="sla-meter">SLA Burn Rate: <output id="sla-output">86%</output></label>
+      <meter id="sla-meter" value="86" min="0" max="100" low="50" high="80" optimum="15">86%</meter>
+
+      <pre><code id="detail-trace">2026-12-05T23:08:14Z ERROR payments_api::webhook_handler: upstream ack timeout after 5000ms
+  at payments_api::ledger::commit_settlement (src/ledger/commit.rs:214)
+  at sqlx::pool::acquire (timeout=5.0s, active=64/64, waiting=41)
+  cause: AdvisoryLockWait(key=0x7f9a_settlement_batch) held by pid=48219</code></pre>
+
+      <footer>
+        <span id="detail-opened">Opened 14m ago · Deploy rel-2026.12.05.4</span>
+        <span id="detail-impact">Affected: ~4.2% checkout settlements</span>
+      </footer>
+    </article>
+
+    <article id="detail-thread">
+      <header>
+        <h3>Activity &amp; Triage Thread</h3>
+        <small id="comment-count">2 UPDATES</small>
+      </header>
+
+      <section id="comment-thread" aria-label="Triage comments">
+        <blockquote>
+          <p>Confirmed via <code>pg_stat_activity</code> that batch reconciliation job <code>pid=48219</code> acquired a table-level lock on <code>ledger_entries</code> right after migration <code>0418_idx</code> started.</p>
+          <cite>— Maya Chen (<code>m.chen</code>) · 9m ago</cite>
+        </blockquote>
+        <blockquote>
+          <p>Paused automated reconciliation cron and increased statement timeout guardrails. Monitoring lock queue drain before deciding whether to roll back <code>rel-2026.12.05.4</code>.</p>
+          <cite>— Devon Morales (<code>d.morales</code>) · 3m ago</cite>
+        </blockquote>
+      </section>
+
+      <form id="reply-form">
+        <fieldset>
+          <legend>Post Triage Update</legend>
+
+          <label for="reply-status">Status Transition</label>
+          <select id="reply-status">
+            <option value="keep">Keep Current Status</option>
+            <option value="open">Set Open / Investigating</option>
+            <option value="resolved">Mark Resolved</option>
+          </select>
+
+          <label for="reply-body">Update Notes</label>
+          <textarea id="reply-body" required placeholder="Record mitigation steps, rollback SHA, or customer impact update..."></textarea>
+
+          <button type="submit">Post Update</button>
+        </fieldset>
+      </form>
+
+      <footer>
+        <span>Audit stream synced</span>
+        <span id="thread-sync">Live local state</span>
+      </footer>
+    </article>
+
+    <article id="detail-empty" hidden>
+      <header>
+        <h3>No Matching Incidents</h3>
+        <small>EMPTY FILTER</small>
+      </header>
+      <p>No production incidents match the active view, squad, and search filters.</p>
+      <menu aria-label="Empty filter actions">
+        <button type="button" id="clear-filters-btn">Clear Filters</button>
+      </menu>
+    </article>
+  </main>
+
+  <!-- Bottom OS Status Bar -->
+  <footer>
+    <span><kbd>J</kbd>/<kbd>K</kbd> Navigate · <kbd>R</kbd> Reply · <kbd>C</kbd> New Issue</span>
+    <span id="footer-status"><code>QUEUE SYNCED</code> · 5 issues tracked</span>
+  </footer>
+
+  <!-- New Issue Dialog -->
+  <dialog id="new-issue-dialog">
+    <header>
+      <h3>File Production Incident</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <form id="new-issue-form">
+      <fieldset>
+        <legend>Incident Specification</legend>
+
+        <label for="ni-title">Title</label>
+        <input id="ni-title" type="text" required placeholder="Short symptom summary...">
+
+        <label for="ni-sev">Severity</label>
+        <select id="ni-sev">
+          <option value="SEV-1">SEV-1 Critical</option>
+          <option value="SEV-2" selected>SEV-2 High</option>
+          <option value="SEV-3">SEV-3 Moderate</option>
+        </select>
+
+        <label for="ni-team">Owning Squad</label>
+        <select id="ni-team">
+          <option value="payments">Payments Core (payments-api)</option>
+          <option value="storage">Storage Engine (pg-shard-04)</option>
+          <option value="edge">Edge Gateway (edge-ingress)</option>
+          <option value="auth">Identity &amp; Auth (auth-broker)</option>
+        </select>
+
+        <label for="ni-desc">Description &amp; Repro</label>
+        <textarea id="ni-desc" required placeholder="Observed symptoms, affected endpoints, and relevant deploy SHA..."></textarea>
+      </fieldset>
+    </form>
+    <footer>
+      <button type="button" id="cancel-new-issue-btn">Cancel</button>
+      <button type="submit" form="new-issue-form">Create Incident</button>
+    </footer>
+  </dialog>
+
+  <script>
+    (function () {
+      const issues = [
+        {
+          id: 'TRG-418',
+          title: 'Checkout webhook timeout spike',
+          severity: 'SEV-1',
+          severityLabel: 'SEV-1 Critical',
+          service: 'payments-api',
+          team: 'payments',
+          teamLabel: 'Payments Core',
+          assignee: 'Maya Chen (m.chen)',
+          mine: true,
+          status: 'open',
+          age: '14m ago',
+          slaPct: 86,
+          slaText: '86% consumed — 18 minutes remaining before escalation',
+          slaShort: 'SLA 18m',
+          opened: 'Opened 14m ago · Deploy rel-2026.12.05.4',
+          impact: 'Affected: ~4.2% checkout settlements',
+          summary:
+            'Stripe settlement webhooks hitting /v2/webhooks/settlement began timing out after deploy rel-2026.12.05.4. Upstream retry queues are growing at 340 req/min while DB lock waits climb on ledger_entries.',
+          trace:
+            '2026-12-05T23:08:14Z ERROR payments_api::webhook_handler: upstream ack timeout after 5000ms\n' +
+            '  at payments_api::ledger::commit_settlement (src/ledger/commit.rs:214)\n' +
+            '  at sqlx::pool::acquire (timeout=5.0s, active=64/64, waiting=41)\n' +
+            '  cause: AdvisoryLockWait(key=0x7f9a_settlement_batch) held by pid=48219',
+          comments: [
+            {
+              author: 'Maya Chen (m.chen)',
+              time: '9m ago',
+              text: 'Confirmed via pg_stat_activity that batch reconciliation job pid=48219 acquired a table-level lock on ledger_entries right after migration 0418_idx started.'
+            },
+            {
+              author: 'Devon Morales (d.morales)',
+              time: '3m ago',
+              text: 'Paused automated reconciliation cron and increased statement timeout guardrails. Monitoring lock queue drain before deciding whether to roll back rel-2026.12.05.4.'
+            }
+          ]
+        },
+        {
+          id: 'TRG-415',
+          title: 'Replica lag exceeding 12s in eu-west',
+          severity: 'SEV-1',
+          severityLabel: 'SEV-1 Critical',
+          service: 'pg-shard-04',
+          team: 'storage',
+          teamLabel: 'Storage Engine',
+          assignee: 'Arjun Patel (a.patel)',
+          mine: false,
+          status: 'open',
+          age: '41m ago',
+          slaPct: 74,
+          slaText: '74% consumed — 31 minutes remaining before failover',
+          slaShort: 'SLA 31m',
+          opened: 'Opened 41m ago · WAL burst from analytics backfill',
+          impact: 'Affected: Read-only dashboard queries in EU-West',
+          summary:
+            'Streaming replication lag on eu-west read replica pg-shard-04-ro2 climbed from 180ms to 14.6s following an unthrottled backfill job writing 1.4 GiB/min of WAL segments.',
+          trace:
+            '2026-12-05T22:41:09Z WARN walreceiver[882]: replay lag 14620ms > threshold 5000ms\n' +
+            '  primary_lsn = 19A/4C81F200, replay_lsn = 199/F104A880\n' +
+            '  disk_iops   = 98% busy on /dev/nvme1n1 (write queue depth 112)',
+          comments: [
+            {
+              author: 'Arjun Patel (a.patel)',
+              time: '27m ago',
+              text: 'Throttled backfill worker batch size from 5,000 to 500 rows/tx. WAL replay delta is now narrowing at ~600ms per minute.'
+            }
+          ]
+        },
+        {
+          id: 'TRG-412',
+          title: 'TLS session ticket rotation warning',
+          severity: 'SEV-2',
+          severityLabel: 'SEV-2 High',
+          service: 'edge-ingress',
+          team: 'edge',
+          teamLabel: 'Edge Gateway',
+          assignee: 'Maya Chen (m.chen)',
+          mine: true,
+          status: 'open',
+          age: '2h ago',
+          slaPct: 48,
+          slaText: '48% consumed — 4h 10m remaining in response window',
+          slaShort: 'SLA 4h',
+          opened: 'Opened 2h ago · Key rotation daemon cron',
+          impact: 'Affected: Elevated full TLS handshakes (+18%)',
+          summary:
+            'Two edge POPs in Frankfurt failed to fetch the rotated STEK key bundle from Vault due to a stale short-lived JWT, causing clients to fall back to full TLS 1.3 handshakes.',
+          trace:
+            '2026-12-05T21:10:02Z WARN envoy.tls.stek: failed to fetch ticket key version=94\n' +
+            '  vault_resp = 403 permission denied (token_ttl=0s)\n' +
+            '  pop_nodes  = [fra-edge-03, fra-edge-04] using previous key epoch',
+          comments: [
+            {
+              author: 'Maya Chen (m.chen)',
+              time: '1h ago',
+              text: 'Re-issued Vault AppRole lease on fra-edge-03; verifying automatic key sync before applying to fra-edge-04.'
+            }
+          ]
+        },
+        {
+          id: 'TRG-409',
+          title: 'OAuth token refresh burst returns 429',
+          severity: 'SEV-2',
+          severityLabel: 'SEV-2 High',
+          service: 'auth-broker',
+          team: 'auth',
+          teamLabel: 'Identity & Auth',
+          assignee: 'Elena Rostova (e.rostova)',
+          mine: false,
+          status: 'open',
+          age: '5h ago',
+          slaPct: 58,
+          slaText: '58% consumed — 2h 45m remaining in response window',
+          slaShort: 'SLA 2h 45m',
+          opened: 'Opened 5h ago · Mobile SDK v5.4 rollout',
+          impact: 'Affected: ~1.1% background token refreshes',
+          summary:
+            'Clients upgrading to Mobile SDK v5.4 issue simultaneous refresh token calls on app wake instead of jittering by 0–30s, hitting per-tenant burst rate limits on auth-broker.',
+          trace:
+            '2026-12-05T18:19:44Z INFO auth_broker::ratelimit: tenant=org_8812 exceeded 120 req/10s\n' +
+            '  endpoint = POST /oauth/token (grant_type=refresh_token)\n' +
+            '  sdk_ua   = RelayMobile/5.4.0 (iOS 19.1)',
+          comments: [
+            {
+              author: 'Elena Rostova (e.rostova)',
+              time: '3h ago',
+              text: 'Raised soft burst bucket from 120 to 250 while Mobile team prepares hotfix v5.4.1 with randomized refresh jitter.'
+            }
+          ]
+        },
+        {
+          id: 'TRG-404',
+          title: 'Stale Redis connection pool leak',
+          severity: 'SEV-3',
+          severityLabel: 'SEV-3 Moderate',
+          service: 'ledger-worker',
+          team: 'payments',
+          teamLabel: 'Payments Core',
+          assignee: 'Devon Morales (d.morales)',
+          mine: false,
+          status: 'resolved',
+          age: '1d ago',
+          slaPct: 22,
+          slaText: 'Resolved within SLA (22% budget used)',
+          slaShort: 'RESOLVED',
+          opened: 'Opened 1d ago · Closed after PR #1982',
+          impact: 'Affected: Worker memory drift over 18h uptime',
+          summary:
+            'Cancelled pub/sub subscribers inside ledger-worker did not return idle TCP sockets to the bb8 connection pool on context cancellation, slowly exhausting file descriptors.',
+          trace:
+            '2026-12-04T19:02:11Z WARN ledger_worker::redis: pool idle_connections=0 open_fds=994/1024\n' +
+            '  fix_commit = 8a41e9c (drop subscriber handle inside select! cancellation branch)',
+          comments: [
+            {
+              author: 'Devon Morales (d.morales)',
+              time: '20h ago',
+              text: 'Deployed commit 8a41e9c across all 16 worker pods. Open file descriptors stabilized at 38 per pod.'
+            }
+          ]
+        }
+      ];
+
+      let activeView = 'open';
+      let activeTeam = 'all';
+      let searchQuery = '';
+      let activeId = 'TRG-418';
+      let nextSeq = 419;
+
+      const viewLinks = Array.from(document.querySelectorAll('#view-nav a[data-view]'));
+      const issueListEl = document.getElementById('issue-list');
+      const teamSelect = document.getElementById('team-filter');
+      const searchInput = document.getElementById('queue-search');
+      const resolveBtn = document.getElementById('resolve-btn');
+      const newIssueBtn = document.getElementById('new-issue-btn');
+      const newIssueDialog = document.getElementById('new-issue-dialog');
+      const detailBrief = document.getElementById('detail-brief');
+      const detailThread = document.getElementById('detail-thread');
+      const detailEmpty = document.getElementById('detail-empty');
+      const clearFiltersBtn = document.getElementById('clear-filters-btn');
+      const cancelNewIssueBtn = document.getElementById('cancel-new-issue-btn');
+
+      const ALLOWED_SEVERITIES = new Set(['SEV-1', 'SEV-2', 'SEV-3']);
+
+      function resetFilters() {
+        activeView = 'open';
+        activeTeam = 'all';
+        searchQuery = '';
+        teamSelect.value = 'all';
+        searchInput.value = '';
+        viewLinks.forEach((l) => {
+          if (l.dataset.view === 'open') l.setAttribute('aria-current', 'page');
+          else l.removeAttribute('aria-current');
+        });
+      }
+
+      function updateCounts() {
+        document.getElementById('count-open').textContent = issues.filter((i) => i.status === 'open').length;
+        document.getElementById('count-mine').textContent = issues.filter((i) => i.mine && i.status === 'open').length;
+        document.getElementById('count-sev1').textContent = issues.filter((i) => i.severity === 'SEV-1' && i.status === 'open').length;
+        document.getElementById('count-resolved').textContent = issues.filter((i) => i.status === 'resolved').length;
+
+        const footerStatus = document.getElementById('footer-status');
+        const syncCode = document.createElement('code');
+        syncCode.textContent = 'QUEUE SYNCED';
+        footerStatus.replaceChildren(syncCode, document.createTextNode(' · ' + issues.length + ' issues tracked'));
+      }
+
+      function getFilteredIssues() {
+        return issues.filter((item) => {
+          if (activeView === 'open' && item.status !== 'open') return false;
+          if (activeView === 'mine' && (!item.mine || item.status !== 'open')) return false;
+          if (activeView === 'sev1' && (item.severity !== 'SEV-1' || item.status !== 'open')) return false;
+          if (activeView === 'resolved' && item.status !== 'resolved') return false;
+          if (activeTeam !== 'all' && item.team !== activeTeam) return false;
+          if (searchQuery) {
+            const hay = (item.id + ' ' + item.title + ' ' + item.service + ' ' + item.severity).toLowerCase();
+            if (!hay.includes(searchQuery)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderEmptyState() {
+        document.getElementById('active-title').textContent = 'No matching incidents';
+        document.getElementById('active-meta').textContent = '0 MATCHES · ADJUST FILTERS';
+        resolveBtn.textContent = 'Resolve';
+        resolveBtn.disabled = true;
+        resolveBtn.setAttribute('aria-pressed', 'false');
+        detailBrief.hidden = true;
+        detailThread.hidden = true;
+        detailEmpty.hidden = false;
+      }
+
+      function renderQueue() {
+        const filtered = getFilteredIssues();
+        issueListEl.replaceChildren();
+
+        if (!filtered.length) {
+          const empty = document.createElement('p');
+          empty.textContent = 'No incidents match this filter.';
+          issueListEl.appendChild(empty);
+          renderEmptyState();
+          return;
+        }
+
+        detailBrief.hidden = false;
+        detailThread.hidden = false;
+        detailEmpty.hidden = true;
+        resolveBtn.disabled = false;
+
+        if (!filtered.some((i) => i.id === activeId)) {
+          activeId = filtered[0].id;
+        }
+
+        filtered.forEach((item) => {
+          const link = document.createElement('a');
+          link.href = '#' + item.id;
+          link.dataset.id = item.id;
+          if (item.id === activeId) {
+            link.setAttribute('aria-current', 'page');
+          }
+
+          const strong = document.createElement('strong');
+          strong.textContent = item.id + ' · ' + item.title;
+
+          const small = document.createElement('small');
+          const statusTag = item.status === 'resolved' ? 'RESOLVED' : item.severity;
+          small.textContent = statusTag + ' · ' + item.service + ' · ' + item.age;
+
+          link.appendChild(strong);
+          link.appendChild(small);
+
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            selectIssue(item.id, true);
+          });
+
+          issueListEl.appendChild(link);
+        });
+
+        renderActiveIssue();
+      }
+
+      function renderActiveIssue() {
+        const item = issues.find((i) => i.id === activeId);
+        if (!item) return;
+
+        const isResolved = item.status === 'resolved';
+        const statusUpper = isResolved ? 'RESOLVED' : 'OPEN';
+
+        document.getElementById('active-title').textContent = item.id + ' · ' + item.title;
+        document.getElementById('active-meta').textContent =
+          statusUpper + ' · ' + item.severity + ' · ' + (isResolved ? 'CLOSED' : item.slaShort);
+
+        resolveBtn.textContent = isResolved ? 'Reopen' : 'Resolve';
+        resolveBtn.disabled = false;
+        resolveBtn.setAttribute('aria-pressed', String(isResolved));
+
+        document.getElementById('detail-badge').textContent = statusUpper + ' · ' + item.severity;
+        document.getElementById('detail-summary').textContent = item.summary;
+
+        const sevEl = document.getElementById('meta-severity');
+        if (item.severity === 'SEV-1' && !isResolved) {
+          const mark = document.createElement('mark');
+          mark.textContent = item.severityLabel;
+          sevEl.replaceChildren(mark);
+        } else {
+          sevEl.textContent = item.severityLabel;
+        }
+
+        const svcEl = document.getElementById('meta-service');
+        const svcCode = document.createElement('code');
+        svcCode.textContent = item.service;
+        svcEl.replaceChildren(svcCode, document.createTextNode(' (' + item.teamLabel + ')'));
+
+        document.getElementById('meta-assignee').textContent = item.assignee;
+        document.getElementById('meta-sla').textContent = isResolved
+          ? 'Closed — SLA timer halted'
+          : item.slaText;
+
+        const meter = document.getElementById('sla-meter');
+        const pct = isResolved ? 18 : item.slaPct;
+        meter.value = pct;
+        meter.textContent = pct + '%';
+        document.getElementById('sla-output').textContent = pct + '%';
+
+        document.getElementById('detail-trace').textContent = item.trace;
+        document.getElementById('detail-opened').textContent = item.opened;
+        document.getElementById('detail-impact').textContent = item.impact;
+
+        const thread = document.getElementById('comment-thread');
+        thread.replaceChildren();
+        item.comments.forEach((c) => {
+          const bq = document.createElement('blockquote');
+          const p = document.createElement('p');
+          p.textContent = c.text;
+          const cite = document.createElement('cite');
+          cite.textContent = '— ' + c.author + ' · ' + c.time;
+          bq.appendChild(p);
+          bq.appendChild(cite);
+          thread.appendChild(bq);
+        });
+
+        document.getElementById('comment-count').textContent =
+          item.comments.length + (item.comments.length === 1 ? ' UPDATE' : ' UPDATES');
+
+        Array.from(issueListEl.querySelectorAll('a[data-id]')).forEach((a) => {
+          if (a.dataset.id === activeId) {
+            a.setAttribute('aria-current', 'page');
+          } else {
+            a.removeAttribute('aria-current');
+          }
+        });
+      }
+
+      function selectIssue(id, updateHash) {
+        if (!issues.some((i) => i.id === id)) return;
+        activeId = id;
+        renderActiveIssue();
+        if (updateHash) {
+          history.replaceState(null, '', '#' + id);
+        }
+      }
+
+      clearFiltersBtn.addEventListener('click', () => {
+        resetFilters();
+        renderQueue();
+      });
+
+      viewLinks.forEach((link) => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          activeView = link.dataset.view;
+          viewLinks.forEach((l) => {
+            if (l === link) {
+              l.setAttribute('aria-current', 'page');
+            } else {
+              l.removeAttribute('aria-current');
+            }
+          });
+          renderQueue();
+        });
+      });
+
+      teamSelect.addEventListener('change', () => {
+        activeTeam = teamSelect.value;
+        renderQueue();
+      });
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value.trim().toLowerCase();
+        renderQueue();
+      });
+
+      resolveBtn.addEventListener('click', () => {
+        const item = issues.find((i) => i.id === activeId);
+        if (!item) return;
+        item.status = item.status === 'resolved' ? 'open' : 'resolved';
+        item.comments.push({
+          author: 'Maya Chen (m.chen)',
+          time: 'just now',
+          text: item.status === 'resolved' ? 'Marked incident resolved from triage header.' : 'Reopened incident for follow-up verification.'
+        });
+        updateCounts();
+        renderQueue();
+      });
+
+      document.getElementById('reply-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const item = issues.find((i) => i.id === activeId);
+        const bodyEl = document.getElementById('reply-body');
+        const statusEl = document.getElementById('reply-status');
+        const text = bodyEl.value.trim();
+        if (!item || !text) return;
+
+        if (statusEl.value === 'open' || statusEl.value === 'resolved') {
+          item.status = statusEl.value;
+        }
+        item.comments.push({
+          author: 'Maya Chen (m.chen)',
+          time: 'just now',
+          text: text
+        });
+        bodyEl.value = '';
+        statusEl.value = 'keep';
+        document.getElementById('thread-sync').textContent = 'Updated just now';
+        updateCounts();
+        renderQueue();
+      });
+
+      newIssueBtn.addEventListener('click', () => {
+        newIssueDialog.showModal();
+      });
+
+      cancelNewIssueBtn.addEventListener('click', () => {
+        newIssueDialog.close();
+      });
+
+      document.getElementById('new-issue-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('ni-title').value.trim();
+        const rawSev = document.getElementById('ni-sev').value;
+        const sev = ALLOWED_SEVERITIES.has(rawSev) ? rawSev : 'SEV-2';
+        const team = document.getElementById('ni-team').value;
+        const desc = document.getElementById('ni-desc').value.trim();
+        if (!title || !desc) return;
+
+        const teamMap = {
+          payments: { service: 'payments-api', label: 'Payments Core' },
+          storage: { service: 'pg-shard-04', label: 'Storage Engine' },
+          edge: { service: 'edge-ingress', label: 'Edge Gateway' },
+          auth: { service: 'auth-broker', label: 'Identity & Auth' }
+        };
+        const safeTeam = Object.hasOwn(teamMap, team) ? team : 'payments';
+        const teamInfo = teamMap[safeTeam];
+        const id = 'TRG-' + nextSeq++;
+        issues.unshift({
+          id: id,
+          title: title,
+          severity: sev,
+          severityLabel: sev === 'SEV-1' ? 'SEV-1 Critical' : sev === 'SEV-2' ? 'SEV-2 High' : 'SEV-3 Moderate',
+          service: teamInfo.service,
+          team: safeTeam,
+          teamLabel: teamInfo.label,
+          assignee: 'Maya Chen (m.chen)',
+          mine: true,
+          status: 'open',
+          age: 'just now',
+          slaPct: 12,
+          slaText: '12% consumed — incident newly opened',
+          slaShort: 'SLA fresh',
+          opened: 'Opened just now · Manual triage entry',
+          impact: 'Impact under active investigation',
+          summary: desc,
+          trace: 'Awaiting initial diagnostic stacktrace or log snapshot for ' + id + '.',
+          comments: [
+            {
+              author: 'Maya Chen (m.chen)',
+              time: 'just now',
+              text: 'Incident filed via Triage command bar.'
+            }
+          ]
+        });
+
+        resetFilters();
+        activeId = id;
+        e.target.reset();
+        newIssueDialog.close();
+        updateCounts();
+        renderQueue();
+        history.replaceState(null, '', '#' + id);
+      });
+
+      window.addEventListener('hashchange', () => {
+        const hashId = location.hash.replace(/^#/, '');
+        if (issues.some((i) => i.id === hashId)) {
+          selectIssue(hashId, false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || newIssueDialog.open) {
+          return;
+        }
+        const key = e.key.toLowerCase();
+        if (key === 'j' || key === 'k') {
+          const filtered = getFilteredIssues();
+          if (!filtered.length) return;
+          const idx = filtered.findIndex((i) => i.id === activeId);
+          const nextIdx =
+            key === 'j'
+              ? Math.min(filtered.length - 1, idx + 1)
+              : Math.max(0, idx - 1);
+          selectIssue(filtered[nextIdx].id, true);
+        } else if (key === 'r') {
+          e.preventDefault();
+          document.getElementById('reply-body').focus();
+        } else if (key === 'c') {
+          e.preventDefault();
+          newIssueDialog.showModal();
+        }
+      });
+
+      const initialHash = location.hash.replace(/^#/, '');
+      if (issues.some((i) => i.id === initialHash)) {
+        activeId = initialHash;
+      }
+      updateCounts();
+      renderQueue();
+    })();
+  </script>
+</body>
+</html>

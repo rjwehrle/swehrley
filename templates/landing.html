@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vectra — Deterministic Self-Hosted CI Runner &amp; Artifact Cache</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #0f5c6e;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Vectra</h1>
+    <p>Self-hosted deterministic CI runner and content-addressed artifact cache built for bare-metal speed and air-gapped security.</p>
+    <code>$ curl -fsSLO https://get.vectra.build/vectra-v2.4.tar.gz &amp;&amp; sha256sum -c vectra.sha256</code>
+    <nav id="page-nav" aria-label="Page sections">
+      <a href="#overview" aria-current="page">Overview</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#compare">Compare</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="overview">
+      <hgroup>
+        <p>HERMETIC EXECUTION · ZERO CLOUD EGRESS</p>
+        <h2>Ship Identical Binaries on Your Own Metal</h2>
+      </hgroup>
+      <p>Vectra turns existing Linux and macOS build hosts into a unified, reproducible execution fabric. Every step runs inside a sealed namespace against a cryptographic build graph, eliminating flaky cloud runners, cold-cache penalties, and surprise per-minute billing. Explore the <a href="#compare">architecture comparison</a> or spin up a 30-day team pilot on your internal fleet.</p>
+
+      <menu aria-label="Primary actions">
+        <button type="submit" data-tier="Team ($49 / seat)">Request Team Pilot</button>
+        <button type="button" id="read-arch-btn">Read Architecture</button>
+      </menu>
+
+      <figure id="architecture">
+        <svg viewBox="0 0 680 185" width="680" height="185" role="img" aria-label="Vectra build scheduler, hermetic runner pool, and content-addressed artifact cache architecture">
+          <rect x="14" y="54" width="136" height="72" fill="#edf4f5" stroke="var(--accent)" stroke-width="2" />
+          <text x="82" y="83" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#131715">Git Webhook</text>
+          <text x="82" y="103" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#505754">Commit + DAG</text>
+
+          <line x1="150" y1="90" x2="192" y2="90" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="192,85 202,90 192,95" fill="var(--accent)" />
+
+          <rect x="202" y="42" width="164" height="96" fill="var(--accent)" />
+          <text x="284" y="76" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#ffffff">Vectra Scheduler</text>
+          <text x="284" y="96" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#d9eef2">SHA-256 Action Hash</text>
+          <text x="284" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#d9eef2">mTLS · Zero Egress</text>
+
+          <line x1="366" y1="68" x2="418" y2="52" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="417,47 428,49 420,57" fill="var(--accent)" />
+
+          <line x1="366" y1="112" x2="418" y2="128" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="420,123 428,131 417,133" fill="var(--accent)" />
+
+          <rect x="428" y="18" width="236" height="62" fill="#edf4f5" stroke="var(--accent)" stroke-width="2" />
+          <text x="546" y="45" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#131715">Hermetic Runner Pool</text>
+          <text x="546" y="64" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#505754">Linux cgroups v2 · macOS VM</text>
+
+          <rect x="428" y="102" width="236" height="62" fill="#edf4f5" stroke="var(--accent)" stroke-width="2" />
+          <text x="546" y="129" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="700" fill="#131715">CAS Artifact Cache</text>
+          <text x="546" y="148" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="#505754">NVMe Tier + S3/MinIO Mirror</text>
+        </svg>
+        <figcaption><strong>Fig 1.</strong> Vectra execution topology: commit graphs resolve against the local content-addressed cache before dispatching uncached targets to isolated runners.</figcaption>
+      </figure>
+    </section>
+
+    <hr>
+
+    <section id="features">
+      <h2>Core Engineering Capabilities</h2>
+
+      <article>
+        <h3>Hermetic Sandboxes</h3>
+        <p>Each build target executes in a disposable rootless namespace with read-only inputs, pinned toolchain digests, and deterministic clock epochs.</p>
+        <small>cgroups v2 · seccomp · no host bleed</small>
+      </article>
+
+      <article>
+        <h3>Content-Addressed Cache</h3>
+        <p>Every compiler object, container layer, and test fixture is keyed by exact input digest so identical steps finish in milliseconds across the entire org.</p>
+        <small>94% median cache hit rate</small>
+      </article>
+
+      <article>
+        <h3>Zero-Vendor Lock-In</h3>
+        <p>Deploy a single statically linked binary on bare metal, Kubernetes, or air-gapped VPCs. Store artifacts in local NVMe or any S3-compatible bucket.</p>
+        <small>Apache-2.0 runner · plain HCL pipelines</small>
+      </article>
+    </section>
+
+    <hr>
+
+    <section id="pricing">
+      <h2>Predictable Infrastructure Pricing</h2>
+      <p>Run unlimited build minutes on your own compute. Pay only for team coordination, enterprise SSO, and dedicated support SLAs.</p>
+
+      <article>
+        <h3>Community</h3>
+        <output>$0 / mo</output>
+        <ul>
+          <li>Unlimited self-hosted runners &amp; build minutes</li>
+          <li>Local NVMe &amp; S3 content-addressed cache</li>
+          <li>GitHub, GitLab, and Gitea webhooks</li>
+          <li>Community forum &amp; issue tracker support</li>
+        </ul>
+        <button type="button" data-tier="Community ($0 / mo)">Get Install Guide</button>
+      </article>
+
+      <article>
+        <h3>Team</h3>
+        <output>$49 / seat</output>
+        <ul>
+          <li>Multi-region cache replication &amp; RBAC</li>
+          <li>SAML 2.0 / OIDC SSO &amp; signed SLSA provenance</li>
+          <li>Build graph flamegraphs &amp; flaky-test quarantine</li>
+          <li>Next-business-day engineering support</li>
+        </ul>
+        <button type="submit" data-tier="Team ($49 / seat)">Start 30-Day Pilot</button>
+      </article>
+
+      <article>
+        <h3>Enterprise</h3>
+        <output>Custom</output>
+        <ul>
+          <li>Air-gapped offline license keys &amp; FIPS binaries</li>
+          <li>Dedicated Tamper-Evident Audit Ledger</li>
+          <li>Custom hardware fleet sizing &amp; migration</li>
+          <li>24/7 PagerDuty SLA with 1-hour response</li>
+        </ul>
+        <button type="button" data-tier="Enterprise (Custom)">Contact Sales</button>
+      </article>
+    </section>
+
+    <hr>
+
+    <section id="compare">
+      <h2>How Vectra Compares</h2>
+      <p>Benchmarked across a 420k-LOC Rust &amp; TypeScript monorepo running 1,200 pull-request builds per week on equivalent 32-core build machines.</p>
+
+      <table>
+        <caption>CI Runner Architecture Comparison — Vectra vs Hosted CI vs Legacy Jenkins</caption>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Vectra (Self-Hosted)</th>
+            <th>Hosted Cloud CI</th>
+            <th>Legacy Jenkins</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Median PR Build Time</th>
+            <td><strong>1m 42s</strong></td>
+            <td>9m 18s</td>
+            <td>14m 05s</td>
+          </tr>
+          <tr>
+            <th>Hermetic Isolation</th>
+            <td>Native rootless sandboxes</td>
+            <td>Ephemeral VM (cold boot)</td>
+            <td>Shared mutable workspace</td>
+          </tr>
+          <tr>
+            <th>Content-Addressed Cache</th>
+            <td>Built-in NVMe + S3 CAS</td>
+            <td>Tarball upload/download</td>
+            <td>Manual plugin scripting</td>
+          </tr>
+          <tr>
+            <th>Source Code Egress</th>
+            <td>Zero (stays in your VPC)</td>
+            <td>External cloud runners</td>
+            <td>On-prem (unisolated)</td>
+          </tr>
+          <tr>
+            <th>Monthly Compute Cost</th>
+            <td>Flat hardware cost</td>
+            <td>Per-minute multiplier</td>
+            <td>Flat + high ops overhead</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="3">Deployment Footprint</th>
+            <td>Single 28 MB static binary</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <hr>
+
+    <section id="faq">
+      <h2>Customer Notes &amp; Frequently Asked Questions</h2>
+
+      <blockquote>
+        <p>Moving 140 engineers off hosted runners onto six bare-metal Vectra nodes cut our monthly CI bill by 78% and brought monorepo merge queue latency from 18 minutes down to under 2 minutes.</p>
+        <cite>— Henrik Lindqvist, VP of Platform Engineering at Northstar Robotics</cite>
+      </blockquote>
+
+      <details open>
+        <summary>How does Vectra keep builds deterministic across different Linux distributions?</summary>
+        <p>Every build step declares an explicit OCI rootfs digest and pinned toolchain inputs. Vectra mounts the workspace read-only inside an unprivileged user/mount/network namespace with normalized timestamps and locale variables, ensuring identical outputs regardless of the host OS packages.</p>
+      </details>
+
+      <details>
+        <summary>Can we run Vectra in completely air-gapped or defense-regulated networks?</summary>
+        <p>Yes. The scheduler, runner daemon, and CAS cache server have zero outbound telemetry or license phone-home calls. Enterprise customers receive offline Ed25519-signed license files and mirrored toolchain bundles.</p>
+      </details>
+
+      <details>
+        <summary>Do we have to rewrite our existing GitHub Actions or GitLab CI pipelines?</summary>
+        <p>No big-bang rewrite is required. Vectra includes a compatibility shim (<code>vectra import</code>) that translates standard YAML jobs into declarative <code>vectra.hcl</code> graphs while immediately enabling shared artifact caching.</p>
+      </details>
+
+      <details>
+        <summary>How are secrets handled inside build sandboxes?</summary>
+        <p>Secrets are injected via an ephemeral Unix domain socket scoped to a single step and automatically scrubbed from logs, crash dumps, and cached build outputs before any artifact is written to CAS storage.</p>
+      </details>
+    </section>
+  </main>
+
+  <dialog id="pilot-dialog">
+    <header>
+      <h3>Request On-Prem Trial License</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <form id="pilot-form" method="post">
+      <fieldset>
+        <legend>Deployment Details</legend>
+        <label for="pilot-plan">Selected Tier</label>
+        <select id="pilot-plan">
+          <option>Community ($0 / mo)</option>
+          <option selected>Team ($49 / seat)</option>
+          <option>Enterprise (Custom)</option>
+        </select>
+
+        <label for="pilot-email">Work Email</label>
+        <input id="pilot-email" type="email" autocomplete="email" required placeholder="platform-eng@company.com">
+
+        <label for="pilot-hosts">Estimated Build Hosts</label>
+        <input id="pilot-hosts" type="number" min="1" max="5000" value="8">
+
+        <label><input type="checkbox" checked> Include offline Ed25519 air-gapped trial bundle</label>
+      </fieldset>
+      <output id="pilot-feedback" hidden></output>
+    </form>
+    <footer>
+      <button type="button" id="pilot-close-btn">Close</button>
+      <button type="submit" form="pilot-form">Generate Trial Request</button>
+    </footer>
+  </dialog>
+
+  <footer>
+    <hr>
+    <p><small>Vectra Systems · Product Landing Template</small></p>
+    <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+      <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+    </a>
+  </footer>
+
+  <script>
+    (function () {
+      const navLinks = Array.from(document.querySelectorAll('#page-nav a[href^="#"]'));
+      const byId = new Map(navLinks.map((link) => [link.getAttribute('href').slice(1), link]));
+      const sections = Array.from(byId.keys())
+        .map((id) => document.getElementById(id))
+        .filter(Boolean);
+      const visible = new Set();
+      let lockUntil = 0;
+
+      function setActiveSection(id) {
+        if (!byId.has(id)) return;
+        navLinks.forEach((link) => link.removeAttribute('aria-current'));
+        byId.get(id).setAttribute('aria-current', 'page');
+      }
+
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          lockUntil = Date.now() + 700;
+          setActiveSection(link.getAttribute('href').slice(1));
+        });
+      });
+
+      window.addEventListener('hashchange', () => {
+        const id = location.hash.replace(/^#/, '');
+        if (byId.has(id)) {
+          lockUntil = Date.now() + 700;
+          setActiveSection(id);
+        }
+      });
+
+      if ('IntersectionObserver' in window && sections.length) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) visible.add(entry.target.id);
+              else visible.delete(entry.target.id);
+            });
+            if (Date.now() < lockUntil) return;
+            const first = sections.find((sec) => visible.has(sec.id));
+            if (first) setActiveSection(first.id);
+          },
+          { rootMargin: '-15% 0px -65% 0px', threshold: [0, 0.25] }
+        );
+        sections.forEach((sec) => observer.observe(sec));
+      }
+
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (Date.now() < lockUntil || !sections.length) return;
+          if (window.scrollY <= 16) {
+            setActiveSection(sections[0].id);
+          } else if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 16) {
+            setActiveSection(sections[sections.length - 1].id);
+          }
+        },
+        { passive: true }
+      );
+
+      if (location.hash) {
+        setActiveSection(location.hash.replace(/^#/, ''));
+      }
+
+      document.getElementById('read-arch-btn').addEventListener('click', () => {
+        const target = document.getElementById('architecture');
+        if (target) {
+          lockUntil = Date.now() + 700;
+          target.scrollIntoView({ behavior: 'smooth' });
+          history.replaceState(null, '', '#architecture');
+          setActiveSection('overview');
+        }
+      });
+
+      const dialog = document.getElementById('pilot-dialog');
+      const planSelect = document.getElementById('pilot-plan');
+      const pilotForm = document.getElementById('pilot-form');
+      const pilotFeedback = document.getElementById('pilot-feedback');
+
+      function resetPilotFeedback() {
+        pilotFeedback.hidden = true;
+        pilotFeedback.textContent = '';
+      }
+
+      function openPilotDialog(tier) {
+        if (tier) {
+          planSelect.value = tier;
+        }
+        resetPilotFeedback();
+        dialog.showModal();
+      }
+
+      document.querySelectorAll('button[data-tier]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openPilotDialog(btn.dataset.tier);
+        });
+      });
+
+      document.getElementById('pilot-close-btn').addEventListener('click', () => {
+        dialog.close();
+      });
+
+      dialog.addEventListener('close', resetPilotFeedback);
+
+      pilotForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('pilot-email').value.trim();
+        const hosts = document.getElementById('pilot-hosts').value;
+        pilotFeedback.textContent =
+          'Trial bundle queued for ' + email + ' (' + planSelect.value + ', ' + hosts + ' hosts). Demo only — no network request sent.';
+        pilotFeedback.hidden = false;
+      });
+    })();
+  </script>
+</body>
+</html>

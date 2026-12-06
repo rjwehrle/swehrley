@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meridian Fleet Ops — swehrley Workstation Dashboard Template</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #2c5947;
+    }
+  </style>
+</head>
+<body>
+  <!-- Left Sidebar Rail (<aside> with <nav> before <main> auto-unlocks Workstation Shell) -->
+  <aside aria-label="Fleet navigation">
+    <hgroup>
+      <h1>Meridian Ops</h1>
+      <small>Fleet Control · v3.8</small>
+    </hgroup>
+
+    <nav aria-label="Workstation views">
+      <a href="#overview" aria-current="page"><span>Overview</span><code>LIVE</code></a>
+      <a href="#queues"><span>Job Queues</span><code id="nav-queue-count">19</code></a>
+      <a href="#nodes"><span>Edge Nodes</span><code id="nav-nodes-count">12</code></a>
+      <a href="#alerts"><span>Incidents</span><code>2</code></a>
+      <a href="#deployments"><span>Rollouts</span><code>v3.8</code></a>
+    </nav>
+
+    <fieldset>
+      <legend>Cluster Filter</legend>
+      <label for="region-filter">Region</label>
+      <select id="region-filter">
+        <option value="all">All Regions (3)</option>
+        <option value="us-east-prod">us-east-prod</option>
+        <option value="eu-central-prod">eu-central-prod</option>
+        <option value="ap-south-prod">ap-south-prod</option>
+      </select>
+    </fieldset>
+
+    <footer>
+      <span>API: <code>10.42.0.18:8443</code></span>
+      <span>Stream: <code>SSE CONNECTED</code></span>
+      <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+        <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+      </a>
+    </footer>
+  </aside>
+
+  <!-- Compact Top Command Bar -->
+  <header>
+    <h2 id="view-heading">Operations Overview</h2>
+    <code id="cluster-readout">CLUSTER: all-regions (3) | NODES: 12/12 OK | 14:32:09 UTC</code>
+    <search aria-label="Filter operations">
+      <input id="ops-search" type="search" aria-label="Filter jobs or nodes" placeholder="Filter jobs or nodes...">
+    </search>
+    <menu aria-label="Fleet actions">
+      <button type="submit" id="btn-dispatch-top">+ Dispatch Job</button>
+    </menu>
+  </header>
+
+  <!-- Independently Scrollable Workstation Canvas -->
+  <main>
+    <!-- 4 Plain <article> KPI Cards -> Auto 4-Column Strip -->
+    <section id="overview" aria-label="Key telemetry metrics">
+      <article>
+        <h3>Active Workers</h3>
+        <output id="kpi-workers">12 / 12</output>
+        <small id="kpi-workers-sub">100% heartbeat healthy</small>
+      </article>
+      <article>
+        <h3>Throughput</h3>
+        <output id="kpi-throughput">1,482 /m</output>
+        <small>+14% vs 24h baseline</small>
+      </article>
+      <article>
+        <h3>Queue Depth</h3>
+        <output id="kpi-queue">19</output>
+        <small>Median wait: 140 ms</small>
+      </article>
+      <article>
+        <h3>Error Rate</h3>
+        <output id="kpi-errors">0.04%</output>
+        <small>2 retries in last hour</small>
+      </article>
+    </section>
+
+    <!-- 2 Framed <article> OS Windows -> Auto 2-Column Split -->
+    <section id="queues" aria-label="Primary operational panels">
+      <article>
+        <header>
+          <h3>Active Job Queue</h3>
+          <small id="queue-panel-badge">19 QUEUED</small>
+        </header>
+        <table id="jobs-table">
+          <thead>
+            <tr>
+              <th>Job ID</th>
+              <th>Pipeline</th>
+              <th>Region</th>
+              <th>Status</th>
+              <th>Elapsed</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-tbody">
+            <tr data-region="us-east-prod">
+              <th><code>job-9481</code></th>
+              <td>nightly-rollup</td>
+              <td><code>us-east</code></td>
+              <td><mark>RUNNING</mark></td>
+              <td>02m 14s</td>
+            </tr>
+            <tr data-region="eu-central-prod">
+              <th><code>job-9480</code></th>
+              <td>invoice-pdf-gen</td>
+              <td><code>eu-central</code></td>
+              <td><mark>RUNNING</mark></td>
+              <td>00m 47s</td>
+            </tr>
+            <tr data-region="ap-south-prod">
+              <th><code>job-9479</code></th>
+              <td>s3-archive-sync</td>
+              <td><code>ap-south</code></td>
+              <td><code>QUEUED</code></td>
+              <td>—</td>
+            </tr>
+            <tr data-region="us-east-prod">
+              <th><code>job-9478</code></th>
+              <td>search-reindex</td>
+              <td><code>us-east</code></td>
+              <td><code>DONE</code></td>
+              <td>06m 02s</td>
+            </tr>
+            <tr data-region="eu-central-prod">
+              <th><code>job-9477</code></th>
+              <td>webhook-replay</td>
+              <td><code>eu-central</code></td>
+              <td><code>RETRYING</code></td>
+              <td>01m 19s</td>
+            </tr>
+            <tr id="jobs-empty-row" hidden>
+              <td colspan="5">No jobs match the active filter.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="3" id="jobs-footer-count">5 recent jobs shown</th>
+              <td colspan="2">99.96% SLA</td>
+            </tr>
+          </tfoot>
+        </table>
+        <footer>
+          <span id="scheduler-status">Scheduler tick: 250 ms</span>
+          <button type="button" id="btn-queue-job">Queue New Job</button>
+        </footer>
+      </article>
+
+      <article>
+        <header>
+          <h3>Cluster Capacity &amp; Telemetry</h3>
+          <small>TELEMETRY</small>
+        </header>
+        <fieldset>
+          <legend>Hardware Gauges</legend>
+          <label for="m-cpu">Aggregate CPU Load <output>38%</output></label>
+          <meter id="m-cpu" value="38" min="0" max="100" low="60" high="80" optimum="15">38%</meter>
+
+          <label for="m-mem">Worker Memory Pool <output>67%</output></label>
+          <meter id="m-mem" value="67" min="0" max="100" low="60" high="80" optimum="15">67%</meter>
+
+          <label for="m-disk">NVMe Storage (eu-central-02) <output>86%</output></label>
+          <meter id="m-disk" value="86" min="0" max="100" low="60" high="80" optimum="15">86%</meter>
+        </fieldset>
+
+        <dl>
+          <dt>Scheduler Saturation</dt>
+          <dd><code>21 / 48</code> active worker slots across 3 regions</dd>
+          <dt>Median Dispatch Latency</dt>
+          <dd><code>140 ms</code> p50 · <code>410 ms</code> p99 over 15m window</dd>
+        </dl>
+
+        <footer>
+          <span>Last probe: 4s ago</span>
+          <span>Auto-healing: ON</span>
+        </footer>
+      </article>
+    </section>
+
+    <!-- 3 Framed <article> OS Windows -> Auto 3-Column Card Grid -->
+    <section id="nodes" hidden>
+      <h2>Edge Node Fleet</h2>
+
+      <article data-region="us-east-prod">
+        <header>
+          <h3>us-east-01</h3>
+          <small>HEALTHY</small>
+        </header>
+        <dl>
+          <dt>Host &amp; Kernel</dt>
+          <dd><code>10.42.1.14</code> · Linux 6.12 LTS</dd>
+          <dt>Active Slots</dt>
+          <dd><code>6 / 16</code> workers · 41°C</dd>
+        </dl>
+        <details>
+          <summary>Recent Journal Tail</summary>
+          <pre><code>14:31:52 worker[4] completed job-9478 (362s)
+14:32:01 healthcheck OK rtt=1.2ms</code></pre>
+        </details>
+        <footer>
+          <span>uptime 48d 11h</span>
+          <span>primary</span>
+        </footer>
+      </article>
+
+      <article data-region="eu-central-prod">
+        <header>
+          <h3>eu-central-02</h3>
+          <small>DISK WARN</small>
+        </header>
+        <dl>
+          <dt>Host &amp; Kernel</dt>
+          <dd><code>10.44.8.22</code> · Linux 6.12 LTS</dd>
+          <dt>Active Slots</dt>
+          <dd><code>11 / 16</code> workers · 54°C</dd>
+        </dl>
+        <details>
+          <summary>Recent Journal Tail</summary>
+          <pre><code>14:31:18 compactd reclaiming 14.2 GiB WAL
+14:32:04 alert: volume vol-09c4a at 86%</code></pre>
+        </details>
+        <footer>
+          <span>uptime 19d 04h</span>
+          <span>draining logs</span>
+        </footer>
+      </article>
+
+      <article data-region="ap-south-prod">
+        <header>
+          <h3>ap-south-01</h3>
+          <small>HEALTHY</small>
+        </header>
+        <dl>
+          <dt>Host &amp; Kernel</dt>
+          <dd><code>10.48.2.09</code> · Linux 6.12 LTS</dd>
+          <dt>Active Slots</dt>
+          <dd><code>4 / 16</code> workers · 38°C</dd>
+        </dl>
+        <details>
+          <summary>Recent Journal Tail</summary>
+          <pre><code>14:30:44 syncd checkpoint #88412 verified
+14:32:08 healthcheck OK rtt=2.8ms</code></pre>
+        </details>
+        <footer>
+          <span>uptime 62d 07h</span>
+          <span>replica</span>
+        </footer>
+      </article>
+
+      <p id="nodes-empty" hidden>No edge nodes match the active filter.</p>
+    </section>
+
+    <!-- Active Incidents -->
+    <section id="alerts">
+      <h2>Active Incidents</h2>
+      <aside>
+        <p><mark>DEGRADED</mark> <strong>eu-central-02 NVMe pool at 86% capacity.</strong> Automated log compaction is running; consider expanding volume <code>vol-09c4a</code> within 24 hours.</p>
+      </aside>
+      <aside>
+        <p><mark>RETRYING</mark> <strong><code>job-9477</code> (webhook-replay) received upstream HTTP 503 in <code>eu-central</code>.</strong> Exponential backoff active (attempt 2 of 5); next retry scheduled in 35s.</p>
+      </aside>
+    </section>
+
+    <!-- Canary Rollout Controls -->
+    <section id="deployments" hidden>
+      <h2>Canary Rollouts</h2>
+      <article>
+        <header>
+          <h3>Canary Rollout — v3.8.4</h3>
+          <small id="rollout-status">IN PROGRESS</small>
+        </header>
+        <form id="rollout-form">
+          <fieldset>
+            <legend>Release Promotion Controls</legend>
+            <label for="p-rollout"><span id="rollout-label">9 of 12 nodes updated</span> <output id="rollout-pct">75%</output></label>
+            <progress id="p-rollout" max="100" value="75">75%</progress>
+            <button type="submit" id="btn-promote">Promote Canary</button>
+            <button type="button" id="btn-pause" aria-pressed="false">Pause Rollout</button>
+          </fieldset>
+        </form>
+        <footer>
+          <span>Canary soak window: 45m elapsed</span>
+          <span>Auto-rollback threshold: &gt;0.5% 5xx</span>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <!-- Optional Bottom OS Status Bar -->
+  <footer>
+    <span>Meridian Fleet Control · Zero-Class Workstation Template</span>
+    <span><code>CPU 38%</code> · <code>MEM 67%</code> · <code>12 NODES ONLINE</code></span>
+  </footer>
+
+  <!-- Dispatch Job Modal -->
+  <dialog id="deploy-dialog">
+    <header>
+      <h3>Dispatch Fleet Job</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <form id="deploy-form">
+      <fieldset>
+        <legend>Job Specification</legend>
+        <label for="job-pipe">Pipeline</label>
+        <select id="job-pipe">
+          <option value="nightly-rollup">nightly-rollup</option>
+          <option value="search-reindex">search-reindex</option>
+          <option value="s3-archive-sync">s3-archive-sync</option>
+          <option value="invoice-pdf-gen">invoice-pdf-gen</option>
+        </select>
+
+        <label for="job-region">Target Region</label>
+        <select id="job-region">
+          <option value="us-east-prod">us-east-prod</option>
+          <option value="eu-central-prod">eu-central-prod</option>
+          <option value="ap-south-prod">ap-south-prod</option>
+        </select>
+
+        <label for="job-payload">JSON Arguments</label>
+        <textarea id="job-payload">{"batch_size": 500, "dry_run": false}</textarea>
+        <output id="job-payload-error" role="alert" hidden></output>
+
+        <label><input type="checkbox" checked> Pin to healthy nodes with &lt; 75% disk usage</label>
+      </fieldset>
+    </form>
+    <footer>
+      <button type="button" id="btn-deploy-cancel">Cancel</button>
+      <button type="submit" form="deploy-form">Dispatch Now</button>
+    </footer>
+  </dialog>
+
+  <script>
+    (() => {
+      const main = document.querySelector("main");
+      const viewHeading = document.getElementById("view-heading");
+      const navLinks = [...document.querySelectorAll('body > aside nav a[href^="#"]')];
+      const byId = new Map(navLinks.map(a => [a.getAttribute("href").slice(1), a]));
+      const VIEWS = new Map([
+        ["overview", { title: "Operations Overview", show: ["overview", "queues", "alerts"] }],
+        ["queues", { title: "Job Queues", show: ["queues"] }],
+        ["nodes", { title: "Edge Nodes", show: ["nodes"] }],
+        ["alerts", { title: "Active Incidents", show: ["alerts"] }],
+        ["deployments", { title: "Canary Rollouts", show: ["deployments"] }],
+      ]);
+      const allSections = [...VIEWS.keys()].map(id => document.getElementById(id)).filter(Boolean);
+      let activeView = "overview";
+
+      function showView(id, pushHash) {
+        if (!VIEWS.has(id)) return;
+        activeView = id;
+        const cfg = VIEWS.get(id);
+        const visibleSet = new Set(cfg.show);
+        allSections.forEach(sec => { sec.hidden = !visibleSet.has(sec.id); });
+        navLinks.forEach(a => a.removeAttribute("aria-current"));
+        if (byId.has(id)) byId.get(id).setAttribute("aria-current", "page");
+        if (viewHeading) viewHeading.textContent = cfg.title;
+        main.scrollTop = 0;
+        if (pushHash && location.hash !== `#${id}`) {
+          history.pushState(null, "", `#${id}`);
+        }
+      }
+
+      navLinks.forEach(a => {
+        a.addEventListener("click", e => {
+          e.preventDefault();
+          showView(a.getAttribute("href").slice(1), true);
+        });
+      });
+
+      function syncFromHash() {
+        const id = location.hash.replace(/^#/, "");
+        showView(VIEWS.has(id) ? id : "overview", false);
+      }
+
+      window.addEventListener("hashchange", syncFromHash);
+      window.addEventListener("popstate", syncFromHash);
+      syncFromHash();
+
+      // Cluster Region Filter, Live Search & Dispatch Job
+      const ALLOWED_PIPELINES = new Set([
+        "nightly-rollup",
+        "search-reindex",
+        "s3-archive-sync",
+        "invoice-pdf-gen",
+      ]);
+      const ALLOWED_REGIONS = new Set([
+        "us-east-prod",
+        "eu-central-prod",
+        "ap-south-prod",
+      ]);
+      const REGION_METRICS = new Map([
+        ["all", { label: "all-regions (3)", workers: 12, workersSub: "100% heartbeat healthy", throughput: "1,482 /m", baseQueue: 19, errorRate: "0.04%" }],
+        ["us-east-prod", { label: "us-east-prod", workers: 4, workersSub: "100% heartbeat healthy", throughput: "612 /m", baseQueue: 7, errorRate: "0.02%" }],
+        ["eu-central-prod", { label: "eu-central-prod", workers: 4, workersSub: "1 node disk warning", throughput: "524 /m", baseQueue: 8, errorRate: "0.07%" }],
+        ["ap-south-prod", { label: "ap-south-prod", workers: 4, workersSub: "100% heartbeat healthy", throughput: "346 /m", baseQueue: 4, errorRate: "0.03%" }],
+      ]);
+
+      const dispatchedByRegion = new Map([
+        ["us-east-prod", 0],
+        ["eu-central-prod", 0],
+        ["ap-south-prod", 0],
+      ]);
+      let nextJobId = 9482;
+
+      const regionFilter = document.getElementById("region-filter");
+      const searchInput = document.getElementById("ops-search");
+      const clusterReadout = document.getElementById("cluster-readout");
+      const jobsTbody = document.getElementById("jobs-tbody");
+      const jobsEmptyRow = document.getElementById("jobs-empty-row");
+      const jobsFooter = document.getElementById("jobs-footer-count");
+      const queuePanelBadge = document.getElementById("queue-panel-badge");
+      const navQueueCount = document.getElementById("nav-queue-count");
+      const navNodesCount = document.getElementById("nav-nodes-count");
+      const kpiWorkers = document.getElementById("kpi-workers");
+      const kpiWorkersSub = document.getElementById("kpi-workers-sub");
+      const kpiThroughput = document.getElementById("kpi-throughput");
+      const kpiQueue = document.getElementById("kpi-queue");
+      const kpiErrors = document.getElementById("kpi-errors");
+      const schedulerStatus = document.getElementById("scheduler-status");
+      const nodeCards = [...document.querySelectorAll("#nodes > article[data-region]")];
+      const nodesEmpty = document.getElementById("nodes-empty");
+
+      function getQueueDepth(region) {
+        const meta = REGION_METRICS.get(region) || REGION_METRICS.get("all");
+        if (region === "all") {
+          let extra = 0;
+          dispatchedByRegion.forEach(n => { extra += n; });
+          return meta.baseQueue + extra;
+        }
+        return meta.baseQueue + (dispatchedByRegion.get(region) || 0);
+      }
+
+      function applyFilters() {
+        const selectedRegion = REGION_METRICS.has(regionFilter.value) ? regionFilter.value : "all";
+        const q = searchInput.value.trim().toLowerCase();
+        const meta = REGION_METRICS.get(selectedRegion);
+        const queueDepth = getQueueDepth(selectedRegion);
+
+        const jobRows = [...jobsTbody.querySelectorAll("tr[data-region]")];
+        let shownJobs = 0;
+        jobRows.forEach(row => {
+          const regionMatch = selectedRegion === "all" || row.dataset.region === selectedRegion;
+          const textMatch = !q || row.textContent.toLowerCase().includes(q);
+          const show = regionMatch && textMatch;
+          row.hidden = !show;
+          if (show) shownJobs++;
+        });
+        jobsEmptyRow.hidden = shownJobs > 0;
+        jobsFooter.textContent =
+          selectedRegion === "all" && !q
+            ? `${jobRows.length} recent jobs shown`
+            : `${shownJobs} of ${jobRows.length} recent jobs shown`;
+
+        let shownNodes = 0;
+        nodeCards.forEach(card => {
+          const regionMatch = selectedRegion === "all" || card.dataset.region === selectedRegion;
+          const textMatch = !q || card.textContent.toLowerCase().includes(q);
+          const show = regionMatch && textMatch;
+          card.hidden = !show;
+          if (show) shownNodes++;
+        });
+        nodesEmpty.hidden = shownNodes > 0;
+
+        clusterReadout.textContent =
+          `CLUSTER: ${meta.label} | NODES: ${meta.workers}/${meta.workers} OK | 14:32:09 UTC`;
+        kpiWorkers.textContent = `${meta.workers} / ${meta.workers}`;
+        kpiWorkersSub.textContent = meta.workersSub;
+        kpiThroughput.textContent = meta.throughput;
+        kpiQueue.textContent = String(queueDepth);
+        kpiErrors.textContent = meta.errorRate;
+        queuePanelBadge.textContent = `${queueDepth} QUEUED`;
+        navQueueCount.textContent = String(queueDepth);
+        navNodesCount.textContent = String(meta.workers);
+      }
+
+      regionFilter.addEventListener("change", applyFilters);
+      searchInput.addEventListener("input", () => {
+        if (searchInput.value.trim() && activeView !== "overview" && activeView !== "queues" && activeView !== "nodes") {
+          showView("overview", true);
+        }
+        applyFilters();
+      });
+
+      // Dispatch Job Modal
+      const deployDialog = document.getElementById("deploy-dialog");
+      const deployForm = document.getElementById("deploy-form");
+      const jobPipeSelect = document.getElementById("job-pipe");
+      const jobRegionSelect = document.getElementById("job-region");
+      const jobPayloadInput = document.getElementById("job-payload");
+      const jobPayloadError = document.getElementById("job-payload-error");
+
+      function openDeployDialog() {
+        jobPayloadError.textContent = "";
+        jobPayloadError.hidden = true;
+        if (ALLOWED_REGIONS.has(regionFilter.value)) {
+          jobRegionSelect.value = regionFilter.value;
+        }
+        deployDialog.showModal();
+      }
+
+      document.getElementById("btn-dispatch-top").addEventListener("click", openDeployDialog);
+      document.getElementById("btn-queue-job").addEventListener("click", openDeployDialog);
+      document.getElementById("btn-deploy-cancel").addEventListener("click", () => deployDialog.close());
+
+      deployDialog.addEventListener("close", () => {
+        jobPayloadError.textContent = "";
+        jobPayloadError.hidden = true;
+      });
+
+      jobPayloadInput.addEventListener("input", () => {
+        if (!jobPayloadError.hidden) {
+          jobPayloadError.textContent = "";
+          jobPayloadError.hidden = true;
+        }
+      });
+
+      deployForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const pipe = jobPipeSelect.value;
+        const region = jobRegionSelect.value;
+        const rawPayload = jobPayloadInput.value.trim();
+
+        if (!ALLOWED_PIPELINES.has(pipe) || !ALLOWED_REGIONS.has(region)) {
+          jobPayloadError.textContent = "Invalid pipeline or target region selection.";
+          jobPayloadError.hidden = false;
+          return;
+        }
+
+        try {
+          JSON.parse(rawPayload);
+        } catch (err) {
+          jobPayloadError.textContent = `Invalid JSON arguments: ${err.message}`;
+          jobPayloadError.hidden = false;
+          jobPayloadInput.focus();
+          return;
+        }
+
+        const jobId = `job-${nextJobId++}`;
+        const shortRegion = region.replace(/-prod$/, "");
+
+        const tr = document.createElement("tr");
+        tr.dataset.region = region;
+
+        const thId = document.createElement("th");
+        const codeId = document.createElement("code");
+        codeId.textContent = jobId;
+        thId.appendChild(codeId);
+
+        const tdPipe = document.createElement("td");
+        tdPipe.textContent = pipe;
+
+        const tdRegion = document.createElement("td");
+        const codeRegion = document.createElement("code");
+        codeRegion.textContent = shortRegion;
+        tdRegion.appendChild(codeRegion);
+
+        const tdStatus = document.createElement("td");
+        const codeStatus = document.createElement("code");
+        codeStatus.textContent = "QUEUED";
+        tdStatus.appendChild(codeStatus);
+
+        const tdElapsed = document.createElement("td");
+        tdElapsed.textContent = "00m 00s";
+
+        tr.append(thId, tdPipe, tdRegion, tdStatus, tdElapsed);
+        jobsTbody.insertBefore(tr, jobsTbody.firstChild);
+
+        dispatchedByRegion.set(region, (dispatchedByRegion.get(region) || 0) + 1);
+        deployForm.reset();
+        jobPayloadError.textContent = "";
+        jobPayloadError.hidden = true;
+        deployDialog.close();
+        if (activeView !== "overview" && activeView !== "queues") {
+          showView("queues", true);
+        }
+        applyFilters();
+        schedulerStatus.textContent = `Dispatched ${jobId} (${pipe} · ${shortRegion})`;
+      });
+
+      // Canary rollout interactive controls
+      const rolloutForm = document.getElementById("rollout-form");
+      const progressEl = document.getElementById("p-rollout");
+      const pctEl = document.getElementById("rollout-pct");
+      const labelEl = document.getElementById("rollout-label");
+      const statusEl = document.getElementById("rollout-status");
+      const pauseBtn = document.getElementById("btn-pause");
+      const promoteBtn = document.getElementById("btn-promote");
+
+      rolloutForm.addEventListener("submit", event => {
+        event.preventDefault();
+        progressEl.value = 100;
+        progressEl.textContent = "100%";
+        pctEl.textContent = "100%";
+        labelEl.textContent = "12 of 12 nodes updated";
+        statusEl.textContent = "PROMOTED";
+        promoteBtn.disabled = true;
+        pauseBtn.disabled = true;
+        pauseBtn.setAttribute("aria-pressed", "false");
+        pauseBtn.textContent = "Pause Rollout";
+      });
+
+      pauseBtn.addEventListener("click", () => {
+        const paused = pauseBtn.getAttribute("aria-pressed") === "true";
+        pauseBtn.setAttribute("aria-pressed", String(!paused));
+        pauseBtn.textContent = paused ? "Pause Rollout" : "Resume Rollout";
+        statusEl.textContent = paused ? "IN PROGRESS" : "PAUSED";
+      });
+
+      applyFilters();
+    })();
+  </script>
+</body>
+</html>

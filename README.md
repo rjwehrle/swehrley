@@ -7,7 +7,7 @@
 SwehrleyCSS is an AI-native, zero-class CSS framework inspired by classic 90s workstation interfaces. Write pure semantic HTML5 and theme the entire UI with a single `--accent` CSS variable.
 
 ### Features
-* **Zero classes** — Styles raw HTML5 elements (`<article>`, `<nav>`, `<table>`, `<dialog>`, `<details>`, `<progress>`, `<meter>`, `<fieldset>`, `<figure>`) out of the box
+* **Zero classes** — Styles raw HTML5 elements (`<article>`, `<nav>`, `<menu>`, `<search>`, `<hgroup>`, `<table>`, `<dialog>`, `<details>`, `<progress>`, `<meter>`, `<fieldset>`, `<figure>`) out of the box
 * **One color variable** — Override `--accent` (default `#1e548e`) to automatically derive surfaces, bevels, borders, links, and hover states
 * **Margin-free layout** — Predictable `padding` + `gap` spacing with responsive mobile and `@media print` support
 * **AI-ready** — Bundles [`ai-instructions.md`](ai-instructions.md) and a CLI initializer for coding agents
@@ -74,7 +74,7 @@ For issue submission please visit [GitHub](https://github.com/rjwehrle/swehrley/
 ## Roadmap
 * Optional automatic dark mode (`prefers-color-scheme: dark`) derived from `--accent`
 * Minified stylesheet distribution (`swehrley.min.css`)
-* Expanded semantic HTML5 component coverage (`popover`, `<search>`, `<datalist>`)
+* Expanded semantic HTML5 component coverage (`popover`, `<datalist>`)
 
 ## Contributing
 

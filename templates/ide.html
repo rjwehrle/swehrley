@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kestrel Studio — swehrley 3-Pane IDE Template</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #2e3438;
+    }
+  </style>
+</head>
+<body>
+  <!-- Pane 1 (Left): Explorer Sidebar (<aside><nav> before <main>) -->
+  <aside aria-label="Workspace explorer">
+    <hgroup>
+      <h1>Kestrel IDE</h1>
+      <small>kestrel-rtos · <code>feat/dma-v2</code></small>
+    </hgroup>
+
+    <nav id="file-nav" aria-label="Project files">
+      <a href="#scheduler" data-file="scheduler" aria-current="page"><span>src/scheduler.rs</span><code>M</code></a>
+      <a href="#hal_spi" data-file="hal_spi"><span>src/hal_spi.rs</span><code>M</code></a>
+      <a href="#telemetry" data-file="telemetry"><span>src/telemetry.c</span><code>+</code></a>
+      <a href="#cargo" data-file="cargo"><span>Cargo.toml</span></a>
+    </nav>
+
+    <details open>
+      <summary>Git Changes (3)</summary>
+      <ul id="git-changes-list">
+        <li><a href="#scheduler" data-file="scheduler"><code>M</code> scheduler.rs</a></li>
+        <li><a href="#hal_spi" data-file="hal_spi"><code>M</code> hal_spi.rs</a></li>
+        <li><a href="#telemetry" data-file="telemetry"><code>A</code> telemetry.c</a></li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Build Targets</summary>
+      <ul>
+        <li><code>thumbv7em-none-eabihf</code></li>
+        <li><code>x86_64-sim-host</code></li>
+      </ul>
+    </details>
+
+    <footer>
+      <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+        <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+      </a>
+    </footer>
+  </aside>
+
+  <!-- Top Workbench Toolbar -->
+  <header>
+    <h2 id="active-file-title">src/scheduler.rs</h2>
+    <code>TARGET: thumbv7em-none-eabihf | RUSTC 1.84.1 | 0 ERR · 2 WARN</code>
+    <menu id="workbench-actions" aria-label="Workbench actions">
+      <button type="button" id="btn-run-tests">Run Tests</button>
+      <button type="submit" id="btn-flash-target">Flash Target</button>
+    </menu>
+  </header>
+
+  <!-- Pane 2 (Center): Open Buffer Tabs, Source Buffer, Diagnostics, & Terminal -->
+  <main>
+    <nav id="buffer-tabs" aria-label="Open buffers">
+      <a href="#scheduler" data-file="scheduler" aria-current="page">scheduler.rs <code>M</code></a>
+      <a href="#hal_spi" data-file="hal_spi">hal_spi.rs <code>M</code></a>
+      <a href="#telemetry" data-file="telemetry">telemetry.c <code>+</code></a>
+      <a href="#cargo" data-file="cargo">Cargo.toml</a>
+    </nav>
+
+    <article>
+      <header>
+        <h3 id="buffer-heading">src/scheduler.rs — Read/Edit Buffer</h3>
+        <small id="buffer-meta">RUST · 36 LINES</small>
+      </header>
+      <pre><code id="code-buffer">// kestrel-rtos/src/scheduler.rs
+// Deterministic priority scheduler with bounded tick jitter (&lt; 4us).
+
+#![no_std]
+use crate::hal_spi::{DmaChannel, RingError};
+
+pub const MAX_TASKS: usize = 16;
+
+#[derive(Copy, Clone, Eq, PartialEq)]
+pub enum TaskState {
+    Ready,
+    Running,
+    BlockedOnDma(u8),
+}
+
+pub struct Scheduler {
+    slots: [Option&lt;TaskDescriptor&gt;; MAX_TASKS],
+    active_idx: usize,
+    tick_counter: u64,
+}
+
+impl Scheduler {
+    pub fn dispatch_next(&amp;mut self) -&gt; Result&lt;usize, RingError&gt; {
+        self.tick_counter = self.tick_counter.wrapping_add(1);
+        for offset in 1..=MAX_TASKS {
+            let idx = (self.active_idx + offset) % MAX_TASKS;
+            if let Some(task) = self.slots[idx] {
+                if task.state == TaskState::Ready {
+                    self.active_idx = idx;
+                    return Ok(idx);
+                }
+            }
+        }
+        Err(RingError::Idle)
+    }
+}</code></pre>
+      <footer>
+        <span>UTF-8 · LF · 4 spaces</span>
+        <span>Press <kbd>Alt</kbd>+<kbd>F5</kbd> to flash · <kbd>Ctrl</kbd>+<kbd>B</kbd> to test</span>
+      </footer>
+    </article>
+
+    <article>
+      <header>
+        <h3>Problems &amp; Unit Tests</h3>
+        <small>14 PASSED · 2 WARNINGS</small>
+      </header>
+      <table id="problems-table">
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>Location</th>
+            <th>Diagnostic</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th><mark>WARN</mark></th>
+            <td><a href="#hal_spi" data-file="hal_spi"><code>src/hal_spi.rs:18</code></a></td>
+            <td>unused variable: <code>burst_len</code> in non-DMA3 profile</td>
+          </tr>
+          <tr>
+            <th><mark>WARN</mark></th>
+            <td><a href="#scheduler" data-file="scheduler"><code>src/scheduler.rs:19</code></a></td>
+            <td>field <code>tick_counter</code> is never read in <code>sim-host</code></td>
+          </tr>
+          <tr>
+            <th><code>PASS</code></th>
+            <td><a href="#telemetry" data-file="telemetry"><code>src/telemetry.c</code></a></td>
+            <td>14 / 14 unit &amp; CRC-16 frame assertions passed (38 ms)</td>
+          </tr>
+        </tbody>
+      </table>
+      <footer>
+        <span>clippy --all-targets</span>
+        <span>exit code 0</span>
+      </footer>
+    </article>
+
+    <article>
+      <header>
+        <h3>Serial Console (SWO / RTT)</h3>
+        <small>115200 BAUD</small>
+      </header>
+      <pre><code>[00:00.001] kestrel-boot: Cortex-M7 @ 480 MHz, FPU enabled
+[00:00.004] hal_spi: configured SPI1 DMA2 stream 3 (24 MHz)
+[00:00.011] sched: registered 6 static tasks (max jitter 2.4us)
+[00:00.019] net: PHY link UP 100Mbps Full-Duplex
+[00:01.000] telemetry: heap=0B stack_hi=28% flash=41%</code></pre>
+      <footer>
+        <span>/dev/ttyACM0</span>
+        <span>recording</span>
+      </footer>
+    </article>
+  </main>
+
+  <!-- Pane 3 (Right): Inspector Sidebar (<aside> after <main> auto-unlocks 3-Pane IDE Shell!) -->
+  <aside aria-label="Inspector panel">
+    <h3>Inspector</h3>
+
+    <fieldset>
+      <legend>MCU Memory Map</legend>
+      <label for="m-flash">Flash (418 / 1024 KiB) <output>41%</output></label>
+      <meter id="m-flash" value="41" min="0" max="100" low="70" high="90" optimum="20">41%</meter>
+
+      <label for="m-sram">DTCM SRAM (94 / 128 KiB) <output>73%</output></label>
+      <meter id="m-sram" value="73" min="0" max="100" low="70" high="90" optimum="20">73%</meter>
+
+      <label for="m-dma">DMA Ring (15 / 16 KiB) <output>94%</output></label>
+      <meter id="m-dma" value="94" min="0" max="100" low="70" high="90" optimum="20">94%</meter>
+    </fieldset>
+
+    <details open>
+      <summary id="outline-summary">Outline — scheduler.rs</summary>
+      <ul id="outline-list">
+        <li><code>const MAX_TASKS</code></li>
+        <li><code>enum TaskState</code></li>
+        <li><code>struct Scheduler</code></li>
+        <li><code>fn dispatch_next()</code></li>
+      </ul>
+    </details>
+
+    <fieldset id="build-profile">
+      <legend>Build Profile</legend>
+      <label><input type="checkbox" id="opt-lto" checked> Thin LTO</label>
+      <label><input type="checkbox" id="opt-overflow" checked> Overflow Checks</label>
+      <label><input type="checkbox" id="opt-asm"> Emit Assembly (.s)</label>
+      <label><input type="checkbox" id="opt-semihost"> Semi-hosting Trace</label>
+      <output id="profile-readout">lto=thin · ovfl=on</output>
+    </fieldset>
+
+    <details>
+      <summary>SWD Probe Info</summary>
+      <dl>
+        <dt>Adapter</dt>
+        <dd>J-Link OB v9 (4000 kHz)</dd>
+        <dt>Core Voltage</dt>
+        <dd><output>3.31 V</output></dd>
+      </dl>
+    </details>
+  </aside>
+
+  <!-- Bottom OS Status Bar -->
+  <footer>
+    <span><code>feat/dma-v2</code> · 0 errors, 2 warnings · 14 tests passing</span>
+    <span>Kestrel Studio · 3-Pane IDE Template</span>
+  </footer>
+
+  <!-- Flash / Test Modal -->
+  <dialog id="build-dialog">
+    <header>
+      <h3 id="build-dialog-title">Target Flash &amp; Verification</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <section>
+      <label id="build-dialog-label" for="flash-prog">Verifying ELF segments on STM32H743...</label>
+      <progress id="flash-prog" max="100" value="100">100%</progress>
+      <pre><code id="build-dialog-output">   Compiling kestrel-rtos v0.9.4
+    Finished `release` target(s) in 1.84s
+     Flashed 418,816 bytes in 0.62s (675 KiB/s) — CRC OK</code></pre>
+    </section>
+    <footer>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </footer>
+  </dialog>
+
+  <script>
+    (() => {
+      const FILES = {
+        scheduler: {
+          title: "src/scheduler.rs",
+          shortName: "scheduler.rs",
+          lang: "RUST",
+          code: document.getElementById("code-buffer").textContent,
+          outline: [
+            "const MAX_TASKS",
+            "enum TaskState",
+            "struct Scheduler",
+            "fn dispatch_next()",
+          ],
+        },
+        hal_spi: {
+          title: "src/hal_spi.rs",
+          shortName: "hal_spi.rs",
+          lang: "RUST",
+          code: `// kestrel-rtos/src/hal_spi.rs
+// Zero-copy STM32H7 SPI1 DMA driver aligned to 32-byte cache lines.
+
+#![no_std]
+
+pub const SPI_FIFO_DEPTH: usize = 16;
+
+#[repr(C, align(32))]
+pub struct DmaConfig {
+    pub stream: u8,
+    pub clock_hz: u32,
+    pub burst_len: u8,
+}
+
+pub enum RingError {
+    Full,
+    Idle,
+    AlignmentFault,
+}
+
+pub struct SpiBus {
+    base_addr: usize,
+    dma: DmaConfig,
+}
+
+impl SpiBus {
+    pub fn transfer_dma(&mut self, tx: &[u8], rx: &mut [u8]) -> Result<usize, RingError> {
+        if (tx.as_ptr() as usize) % 32 != 0 {
+            return Err(RingError::AlignmentFault);
+        }
+        let len = tx.len().min(rx.len());
+        rx[..len].copy_from_slice(&tx[..len]);
+        Ok(len)
+    }
+}`,
+          outline: [
+            "const SPI_FIFO_DEPTH",
+            "struct DmaConfig",
+            "enum RingError",
+            "struct SpiBus",
+            "fn transfer_dma()",
+          ],
+        },
+        telemetry: {
+          title: "src/telemetry.c",
+          shortName: "telemetry.c",
+          lang: "C11",
+          code: `/* kestrel-rtos/src/telemetry.c
+ * Fixed-width SWO/RTT telemetry frame encoder with CRC-16 CCITT.
+ */
+#include <stdint.h>
+#include <stddef.h>
+
+typedef struct __attribute__((packed)) {
+    uint16_t magic;
+    uint32_t tick_ms;
+    uint16_t stack_pct;
+    uint16_t crc16;
+} telemetry_frame_t;
+
+uint16_t crc16_ccitt(const uint8_t *buf, size_t len) {
+    uint16_t crc = 0xFFFFu;
+    for (size_t i = 0; i < len; ++i) {
+        crc ^= (uint16_t)buf[i] << 8;
+        for (int b = 0; b < 8; ++b) {
+            crc = (crc & 0x8000u) ? ((crc << 1) ^ 0x1021u) : (crc << 1);
+        }
+    }
+    return crc;
+}
+
+void telemetry_pack(telemetry_frame_t *out, uint32_t tick_ms, uint16_t stack_pct) {
+    out->magic = 0x4B54u;
+    out->tick_ms = tick_ms;
+    out->stack_pct = stack_pct;
+    out->crc16 = crc16_ccitt((const uint8_t *)out, sizeof(*out) - sizeof(out->crc16));
+}`,
+          outline: [
+            "struct telemetry_frame_t",
+            "fn crc16_ccitt()",
+            "fn telemetry_pack()",
+          ],
+        },
+        cargo: {
+          title: "Cargo.toml",
+          shortName: "Cargo.toml",
+          lang: "TOML",
+          code: `[package]
+name = "kestrel-rtos"
+version = "0.9.4"
+edition = "2024"
+
+[dependencies]
+cortex-m = "0.7"
+embedded-hal = "1.0"
+
+[features]
+default = ["stm32h7"]
+stm32h7 = []
+sim-host = []
+
+[profile.release]
+lto = "thin"
+opt-level = "z"
+overflow-checks = true`,
+          outline: [
+            "[package]",
+            "[dependencies]",
+            "[features]",
+            "[profile.release]",
+          ],
+        },
+      };
+
+      const fileLinks = [...document.querySelectorAll("#file-nav a[data-file], #buffer-tabs a[data-file]")];
+      const jumpLinks = [...document.querySelectorAll("#git-changes-list a[data-file], #problems-table a[data-file]")];
+      const activeTitle = document.getElementById("active-file-title");
+      const bufferHeading = document.getElementById("buffer-heading");
+      const bufferMeta = document.getElementById("buffer-meta");
+      const codeBuffer = document.getElementById("code-buffer");
+      const outlineSummary = document.getElementById("outline-summary");
+      const outlineList = document.getElementById("outline-list");
+      const optLto = document.getElementById("opt-lto");
+      const optOverflow = document.getElementById("opt-overflow");
+      const optAsm = document.getElementById("opt-asm");
+      const optSemihost = document.getElementById("opt-semihost");
+      const profileReadout = document.getElementById("profile-readout");
+
+      let currentFileKey = "scheduler";
+
+      function hasFile(key) {
+        return typeof key === "string" && Object.hasOwn(FILES, key);
+      }
+
+      function getBuildProfile() {
+        return {
+          lto: optLto.checked,
+          overflow: optOverflow.checked,
+          asm: optAsm.checked,
+          semihost: optSemihost.checked,
+        };
+      }
+
+      function syncBuildProfile() {
+        const p = getBuildProfile();
+        const features = ['"stm32h7"'];
+        if (p.semihost) features.push('"semihosting"');
+
+        const cargoLines = [
+          "[package]",
+          'name = "kestrel-rtos"',
+          'version = "0.9.4"',
+          'edition = "2024"',
+          "",
+          "[dependencies]",
+          'cortex-m = "0.7"',
+          'embedded-hal = "1.0"',
+          ...(p.semihost ? ['cortex-m-semihosting = "0.5"'] : []),
+          "",
+          "[features]",
+          `default = [${features.join(", ")}]`,
+          "stm32h7 = []",
+          "sim-host = []",
+          "semihosting = []",
+          "",
+          "[profile.release]",
+          `lto = ${p.lto ? '"thin"' : "false"}`,
+          'opt-level = "z"',
+          `overflow-checks = ${p.overflow ? "true" : "false"}`,
+        ];
+        if (p.asm) {
+          cargoLines.push("", "[build]", 'rustflags = ["--emit=asm"]');
+        }
+
+        FILES.cargo.code = cargoLines.join("\n");
+
+        const flags = [
+          `lto=${p.lto ? "thin" : "off"}`,
+          `ovfl=${p.overflow ? "on" : "off"}`,
+        ];
+        if (p.asm) flags.push("emit=.s");
+        if (p.semihost) flags.push("semihost");
+        profileReadout.textContent = flags.join(" · ");
+
+        if (currentFileKey === "cargo") {
+          const lineCount = FILES.cargo.code.split("\n").length;
+          bufferMeta.textContent = `${FILES.cargo.lang} · ${lineCount} LINES`;
+          codeBuffer.textContent = FILES.cargo.code;
+        }
+      }
+
+      function selectFile(key, updateHash) {
+        if (!hasFile(key)) return;
+        const f = FILES[key];
+        currentFileKey = key;
+
+        fileLinks.forEach(a => {
+          if (a.dataset.file === key) a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        });
+
+        const lineCount = f.code.split("\n").length;
+        activeTitle.textContent = f.title;
+        bufferHeading.textContent = `${f.title} — Read/Edit Buffer`;
+        bufferMeta.textContent = `${f.lang} · ${lineCount} LINES`;
+        codeBuffer.textContent = f.code;
+
+        outlineSummary.textContent = `Outline — ${f.shortName}`;
+        const frag = document.createDocumentFragment();
+        f.outline.forEach(sym => {
+          const li = document.createElement("li");
+          const code = document.createElement("code");
+          code.textContent = sym;
+          li.appendChild(code);
+          frag.appendChild(li);
+        });
+        outlineList.replaceChildren(frag);
+
+        if (updateHash && location.hash !== `#${key}`) {
+          history.replaceState(null, "", `#${key}`);
+        }
+      }
+
+      fileLinks.forEach(a => {
+        a.addEventListener("click", event => {
+          event.preventDefault();
+          selectFile(a.dataset.file, true);
+        });
+      });
+
+      jumpLinks.forEach(a => {
+        a.addEventListener("click", event => {
+          event.preventDefault();
+          if (hasFile(a.dataset.file)) selectFile(a.dataset.file, true);
+        });
+      });
+
+      [optLto, optOverflow, optAsm, optSemihost].forEach(cb => {
+        cb.addEventListener("change", syncBuildProfile);
+      });
+
+      window.addEventListener("hashchange", () => {
+        const key = location.hash.slice(1);
+        if (hasFile(key)) selectFile(key, false);
+      });
+
+      syncBuildProfile();
+      const initialKey = location.hash.slice(1);
+      selectFile(hasFile(initialKey) ? initialKey : "scheduler", false);
+
+      // Distinct Run Tests vs Flash Target modal behaviors
+      const dialog = document.getElementById("build-dialog");
+      const dialogTitle = document.getElementById("build-dialog-title");
+      const dialogLabel = document.getElementById("build-dialog-label");
+      const dialogOutput = document.getElementById("build-dialog-output");
+
+      function runTests() {
+        const p = getBuildProfile();
+        dialogTitle.textContent = "Unit Test Runner — x86_64-sim-host";
+        dialogLabel.textContent = "Executed 14 unit tests in 0.04s — 14 passed, 0 failed";
+        dialogOutput.textContent = [
+          `   Running unittests src/lib.rs (target/x86_64-sim-host/deps/kestrel_rtos)`,
+          `   Profile: lto=${p.lto ? "thin" : "off"}, overflow-checks=${p.overflow}`,
+          "",
+          "running 14 tests",
+          "test scheduler::tests::dispatch_round_robin ... ok",
+          "test scheduler::tests::bounded_tick_jitter ... ok",
+          "test hal_spi::tests::dma_alignment_check ... ok",
+          "test hal_spi::tests::transfer_loopback_32b ... ok",
+          "test telemetry::tests::crc16_ccitt_vector ... ok",
+          "test telemetry::tests::pack_frame_endianness ... ok",
+          "",
+          "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; finished in 0.04s",
+        ].join("\n");
+        if (!dialog.open) dialog.showModal();
+      }
+
+      function flashTarget() {
+        const p = getBuildProfile();
+        let bytes = 440320;
+        if (p.lto) bytes -= 35840;
+        if (p.overflow) bytes += 14336;
+        if (p.semihost) bytes += 18432;
+        const formattedBytes = bytes.toLocaleString("en-US");
+        const featureFlags = p.semihost ? "stm32h7,semihosting" : "stm32h7";
+
+        const lines = [
+          `   Compiling kestrel-rtos v0.9.4 (thumbv7em-none-eabihf · features=${featureFlags})`,
+          `   Profile: lto=${p.lto ? "thin" : "false"}, overflow-checks=${p.overflow}, emit-asm=${p.asm}`,
+          `    Finished \`release\` target(s) in ${p.lto ? "1.84s" : "1.12s"}`,
+        ];
+        if (p.asm) {
+          lines.push("     Emitted target/thumbv7em-none-eabihf/release/deps/kestrel_rtos.s");
+        }
+        lines.push(
+          "     Erasing sectors 0..4 (STM32H743 Internal Flash)",
+          `     Flashed ${formattedBytes} bytes in 0.62s (675 KiB/s) — CRC OK`
+        );
+        if (p.semihost) {
+          lines.push("   SWO/RTT semi-hosting trace channel armed @ 115200 baud");
+        }
+
+        dialogTitle.textContent = "Target Flash & Verification — STM32H743";
+        dialogLabel.textContent = "Verifying ELF segments on STM32H743 via J-Link OB v9...";
+        dialogOutput.textContent = lines.join("\n");
+        if (!dialog.open) dialog.showModal();
+      }
+
+      document.getElementById("btn-run-tests").addEventListener("click", runTests);
+      document.getElementById("btn-flash-target").addEventListener("click", flashTarget);
+
+      document.addEventListener("keydown", event => {
+        const tag = (event.target && event.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (event.target && event.target.isContentEditable)) {
+          return;
+        }
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "b") {
+          event.preventDefault();
+          runTests();
+        } else if (event.altKey && !event.ctrlKey && !event.metaKey && event.key === "F5") {
+          event.preventDefault();
+          flashTarget();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

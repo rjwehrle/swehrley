@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Northstar Clearinghouse — swehrley Financial Ledger Template</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #8a3b12;
+    }
+  </style>
+</head>
+<body>
+  <!-- Left Sidebar Rail -->
+  <aside aria-label="Treasury navigation">
+    <hgroup>
+      <h1>Northstar</h1>
+      <small>Treasury &amp; Settlement</small>
+    </hgroup>
+
+    <nav aria-label="Ledger modules">
+      <a href="#settlements" aria-current="page"><span>Settlements</span><code>6</code></a>
+      <a href="#batches"><span>Wire Batches</span><code>T+0</code></a>
+      <a href="#reconcile"><span>Reconciliation</span><code>OK</code></a>
+      <a href="#controls"><span>Risk Controls</span></a>
+    </nav>
+
+    <fieldset>
+      <legend>Book Date</legend>
+      <label for="book-date">Value Date</label>
+      <input id="book-date" type="date" value="2026-12-05">
+    </fieldset>
+
+    <footer>
+      <span>Desk: <code>NYC-TREASURY-04</code></span>
+      <span>Cutoff: <code>17:00 EST</code></span>
+      <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+        <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+      </a>
+    </footer>
+  </aside>
+
+  <!-- Compact Top Command Bar -->
+  <header>
+    <h2 id="view-heading">Settlement Overview</h2>
+    <code>WINDOW: T+0 OPEN | CURRENCY: USD | RESERVE: 104.2%</code>
+    <search aria-label="Search ledger">
+      <input id="ledger-search" type="search" aria-label="Search batch or counterparty" placeholder="Search ledger...">
+    </search>
+    <menu aria-label="Ledger actions">
+      <button type="submit" id="btn-new-wire">+ New Wire Entry</button>
+    </menu>
+  </header>
+
+  <!-- Main Ledger Canvas -->
+  <main>
+    <!-- 4 Compact KPI Tiles -->
+    <section id="settlements" aria-label="Treasury KPIs">
+      <article>
+        <h3>Gross Volume</h3>
+        <output id="kpi-gross">$14.82M</output>
+        <small id="kpi-gross-sub">6 batches booked today</small>
+      </article>
+      <article>
+        <h3>Settled Net</h3>
+        <output id="kpi-settled">$12.19M</output>
+        <small id="kpi-settled-sub">4 cleared via Fedwire</small>
+      </article>
+      <article>
+        <h3>Pending Holds</h3>
+        <output id="kpi-pending">$2.63M</output>
+        <small id="kpi-pending-sub">2 awaiting sign-off</small>
+      </article>
+      <article>
+        <h3>Reserve Ratio</h3>
+        <output>104.2%</output>
+        <small>Minimum threshold: 100%</small>
+      </article>
+    </section>
+
+    <!-- Full-Width CRUD Financial Ledger Workbench -->
+    <section id="batches" aria-label="Wire settlement batches">
+      <article>
+        <header>
+          <h3 id="ledger-heading">Daily Wire Settlement Ledger — 2026-12-05 (USD)</h3>
+          <small id="ledger-status-meta">6 ENTRIES · 0 SELECTED</small>
+        </header>
+
+        <nav id="status-filter" aria-label="Ledger status filter">
+          <a href="#batches" data-filter="all" aria-current="true">All Entries (6)</a>
+          <a href="#batches" data-filter="hold">Pending Hold (1)</a>
+          <a href="#batches" data-filter="settled">Settled (4)</a>
+          <a href="#batches" data-filter="review">In Review (1)</a>
+        </nav>
+
+        <menu id="bulk-toolbar" aria-label="Bulk ledger actions">
+          <output id="selected-summary">0 selected</output>
+          <button type="button" id="btn-approve" disabled>Approve Selected</button>
+          <button type="button" id="btn-export">Export CSV</button>
+          <button type="button" id="btn-clear-sel" disabled>Clear Selection</button>
+        </menu>
+
+        <table id="ledger-table">
+          <thead>
+            <tr>
+              <th><input id="select-all" type="checkbox" aria-label="Select all visible entries"></th>
+              <th>Batch ID</th>
+              <th>Timestamp</th>
+              <th>Counterparty</th>
+              <th>Rail</th>
+              <th>Status</th>
+              <th>Amount (USD)</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-body">
+            <tr data-status="settled" data-amount="4250000">
+              <td><input type="checkbox" aria-label="Select STL-2026-0411"></td>
+              <th><code>STL-2026-0411</code></th>
+              <td>09:14:02</td>
+              <td>Meridian Custody Trust</td>
+              <td><code>FEDWIRE</code></td>
+              <td><code>SETTLED</code></td>
+              <td>$4,250,000.00</td>
+            </tr>
+            <tr data-status="settled" data-amount="3180500">
+              <td><input type="checkbox" aria-label="Select STL-2026-0412"></td>
+              <th><code>STL-2026-0412</code></th>
+              <td>10:02:49</td>
+              <td>Alder Capital Partners</td>
+              <td><code>CHIPS</code></td>
+              <td><code>SETTLED</code></td>
+              <td>$3,180,500.00</td>
+            </tr>
+            <tr data-status="settled" data-amount="2890000">
+              <td><input type="checkbox" aria-label="Select STL-2026-0413"></td>
+              <th><code>STL-2026-0413</code></th>
+              <td>10:48:17</td>
+              <td>Pacific Freight Clearing</td>
+              <td><code>FEDWIRE</code></td>
+              <td><code>SETTLED</code></td>
+              <td>$2,890,000.00</td>
+            </tr>
+            <tr data-status="hold" data-amount="1740000">
+              <td><input type="checkbox" aria-label="Select STL-2026-0414"></td>
+              <th><code>STL-2026-0414</code></th>
+              <td>11:19:33</td>
+              <td>Boreal Energy Markets</td>
+              <td><code>FEDWIRE</code></td>
+              <td><mark>HOLD (2FA)</mark></td>
+              <td>$1,740,000.00</td>
+            </tr>
+            <tr data-status="settled" data-amount="1870250">
+              <td><input type="checkbox" aria-label="Select STL-2026-0415"></td>
+              <th><code>STL-2026-0415</code></th>
+              <td>11:36:11</td>
+              <td>Redwood Industrial Supply</td>
+              <td><code>ACH-SAME</code></td>
+              <td><code>SETTLED</code></td>
+              <td>$1,870,250.00</td>
+            </tr>
+            <tr data-status="review" data-amount="890000">
+              <td><input type="checkbox" aria-label="Select STL-2026-0416"></td>
+              <th><code>STL-2026-0416</code></th>
+              <td>11:51:08</td>
+              <td>Solstice Reinsurance Ltd</td>
+              <td><code>SWIFT</code></td>
+              <td><mark>REVIEW</mark></td>
+              <td>$890,000.00</td>
+            </tr>
+            <tr id="ledger-empty-row" hidden>
+              <td colspan="7">No settlement entries match the current filter.</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="6" id="ledger-total-label">Total Visible Booked Volume (6 entries)</th>
+              <td id="ledger-total-amount">$14,820,750.00</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <footer>
+          <span id="pagination-summary">Showing 1–6 of 6</span>
+          <menu aria-label="Ledger pagination">
+            <button type="button" id="btn-prev" disabled>&larr; Prev</button>
+            <output id="page-indicator">Page 1 of 1</output>
+            <button type="button" id="btn-next" disabled>Next &rarr;</button>
+          </menu>
+        </footer>
+      </article>
+    </section>
+
+    <!-- Batch Reconciliation & Liquidity -->
+    <section id="reconcile" hidden>
+      <article>
+        <header>
+          <h3>Batch Settlement &amp; Liquidity</h3>
+          <small>T+0 WINDOW</small>
+        </header>
+        <fieldset>
+          <legend>Clearing Progress</legend>
+          <label for="p-settle"><span id="reconcile-label">Daily Cutoff Progress (82% settled)</span> <output id="reconcile-settled">$12.19M</output></label>
+          <progress id="p-settle" max="100" value="82">82%</progress>
+
+          <label for="m-intraday">Intraday Credit Line Usage <output>31%</output></label>
+          <meter id="m-intraday" value="31" min="0" max="100" low="65" high="85" optimum="15">31%</meter>
+
+          <label for="m-fx">FX Exposure Cap (EUR/USD) <output>74%</output></label>
+          <meter id="m-fx" value="74" min="0" max="100" low="65" high="85" optimum="15">74%</meter>
+        </fieldset>
+        <footer>
+          <span>Last reconciliation: 11:55 EST</span>
+          <span>0 breaks detected</span>
+        </footer>
+      </article>
+    </section>
+
+    <!-- Dual-Control Risk Policy -->
+    <section id="controls" hidden>
+      <article>
+        <header>
+          <h3>Dual-Control Risk Rules</h3>
+          <small>POLICY</small>
+        </header>
+        <form id="policy-form">
+          <fieldset>
+            <legend>Automated Hold Thresholds</legend>
+            <label for="hold-limit">Dual-Sign Threshold (USD)</label>
+            <input id="hold-limit" type="number" value="1000000" step="50000" min="0">
+
+            <label for="cutoff-mode">Cutoff Behavior</label>
+            <select id="cutoff-mode">
+              <option>Roll unapproved holds to T+1</option>
+              <option>Auto-cancel unapproved holds</option>
+              <option>Escalate to Treasury VP</option>
+            </select>
+
+            <label><input type="checkbox" checked> Require cryptographic payload hash verification</label>
+            <label><input type="checkbox" checked> Block new counterparties pending KYC sign-off</label>
+
+            <button type="submit">Apply Policy</button>
+            <button type="reset">Revert</button>
+            <output id="policy-status" hidden></output>
+          </fieldset>
+        </form>
+        <footer>
+          <span>Signed by ops-treasury</span>
+          <span>audit-logged</span>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <span>Northstar Clearinghouse · Financial Admin Template</span>
+    <span><code>LEDGER HASH: 4f9c…81e2</code> · <code>T+0 OPEN</code></span>
+  </footer>
+
+  <!-- Multi-Fieldset Wide Entry Dialog (tests adaptive dialog:has(fieldset + fieldset) sizing) -->
+  <dialog id="entry-dialog">
+    <header>
+      <h3>Book New Wire Settlement Entry</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <form id="wire-form">
+      <fieldset>
+        <legend>Counterparty &amp; Rail</legend>
+        <label for="w-cp">Counterparty Legal Name</label>
+        <input id="w-cp" type="text" required placeholder="e.g., Meridian Custody Trust">
+
+        <label for="w-rail">Settlement Rail</label>
+        <select id="w-rail">
+          <option value="FEDWIRE">FEDWIRE</option>
+          <option value="CHIPS">CHIPS</option>
+          <option value="SWIFT">SWIFT</option>
+          <option value="ACH-SAME">ACH-SAME</option>
+        </select>
+
+        <label for="w-ref">Reference / Memo</label>
+        <input id="w-ref" type="text" placeholder="Invoice or trade confirmation ID">
+      </fieldset>
+
+      <fieldset>
+        <legend>Amount &amp; Controls</legend>
+        <label for="w-amt">Amount (USD)</label>
+        <input id="w-amt" type="number" required placeholder="250000" min="1" step="0.01">
+
+        <label for="w-val">Value Date</label>
+        <input id="w-val" type="date" value="2026-12-05">
+
+        <label><input id="w-hold" type="checkbox"> Force manual hold (auto-applied at &ge; dual-sign threshold)</label>
+      </fieldset>
+    </form>
+    <footer>
+      <button type="button" id="btn-entry-cancel">Cancel</button>
+      <button type="submit" form="wire-form">Book Entry</button>
+    </footer>
+  </dialog>
+
+  <script>
+    (() => {
+      // 1. SPA Sidebar View Router
+      const main = document.querySelector("main");
+      const viewHeading = document.getElementById("view-heading");
+      const navLinks = [...document.querySelectorAll('body > aside nav a[href^="#"]')];
+      const byId = new Map(navLinks.map(a => [a.getAttribute("href").slice(1), a]));
+      const VIEWS = new Map([
+        ["settlements", { title: "Settlement Overview", show: ["settlements", "batches"] }],
+        ["batches", { title: "Wire Batches", show: ["batches"] }],
+        ["reconcile", { title: "Reconciliation & Liquidity", show: ["reconcile"] }],
+        ["controls", { title: "Dual-Control Risk Rules", show: ["controls"] }],
+      ]);
+      const allSections = [...VIEWS.keys()].map(id => document.getElementById(id)).filter(Boolean);
+      let activeView = "settlements";
+
+      function showView(id, pushHash) {
+        if (!VIEWS.has(id)) return;
+        activeView = id;
+        const cfg = VIEWS.get(id);
+        const visibleSet = new Set(cfg.show);
+        allSections.forEach(sec => { sec.hidden = !visibleSet.has(sec.id); });
+        navLinks.forEach(a => a.removeAttribute("aria-current"));
+        if (byId.has(id)) byId.get(id).setAttribute("aria-current", "page");
+        if (viewHeading) viewHeading.textContent = cfg.title;
+        main.scrollTop = 0;
+        if (pushHash && location.hash !== `#${id}`) {
+          history.pushState(null, "", `#${id}`);
+        }
+      }
+
+      navLinks.forEach(a => {
+        a.addEventListener("click", e => {
+          e.preventDefault();
+          showView(a.getAttribute("href").slice(1), true);
+        });
+      });
+
+      function syncFromHash() {
+        const id = location.hash.replace(/^#/, "");
+        showView(VIEWS.has(id) ? id : "settlements", false);
+      }
+
+      window.addEventListener("hashchange", syncFromHash);
+      window.addEventListener("popstate", syncFromHash);
+      syncFromHash();
+
+      // 2. CRUD Ledger Filtering, Search, Selection, Bulk Actions, Policy & Pagination
+      const ALLOWED_RAILS = new Set(["FEDWIRE", "CHIPS", "SWIFT", "ACH-SAME"]);
+      const DEFAULT_DATE = "2026-12-05";
+      const DEFAULT_HOLD_LIMIT = 1000000;
+
+      const tbody = document.getElementById("ledger-body");
+      const emptyRow = document.getElementById("ledger-empty-row");
+      const ledgerHeading = document.getElementById("ledger-heading");
+      const bookDateInput = document.getElementById("book-date");
+      const filterLinks = [...document.querySelectorAll("#status-filter a")];
+      const searchInput = document.getElementById("ledger-search");
+      const selectAll = document.getElementById("select-all");
+      const selectedSummary = document.getElementById("selected-summary");
+      const statusMeta = document.getElementById("ledger-status-meta");
+      const btnApprove = document.getElementById("btn-approve");
+      const btnExport = document.getElementById("btn-export");
+      const btnClearSel = document.getElementById("btn-clear-sel");
+      const totalLabel = document.getElementById("ledger-total-label");
+      const totalAmount = document.getElementById("ledger-total-amount");
+      const paginationSummary = document.getElementById("pagination-summary");
+      const pageIndicator = document.getElementById("page-indicator");
+      const btnPrev = document.getElementById("btn-prev");
+      const btnNext = document.getElementById("btn-next");
+      const entryDialog = document.getElementById("entry-dialog");
+      const wireForm = document.getElementById("wire-form");
+      const wireValDate = document.getElementById("w-val");
+      const pSettle = document.getElementById("p-settle");
+      const reconcileLabel = document.getElementById("reconcile-label");
+      const reconcileSettled = document.getElementById("reconcile-settled");
+      const policyForm = document.getElementById("policy-form");
+      const holdLimitInput = document.getElementById("hold-limit");
+      const policyStatus = document.getElementById("policy-status");
+
+      const PAGE_SIZE = 6;
+      let activeFilter = "all";
+      let currentPage = 1;
+      let nextBatchNum = 417;
+      let activeBookDate = DEFAULT_DATE;
+      let holdThreshold = Number.isFinite(Number(holdLimitInput.value)) && Number(holdLimitInput.value) >= 0
+        ? Number(holdLimitInput.value)
+        : DEFAULT_HOLD_LIMIT;
+
+      const fmtCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+      const fmtMillions = v => `$${(v / 1e6).toFixed(2)}M`;
+
+      function sanitizeDate(raw) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : DEFAULT_DATE;
+      }
+
+      function csvCell(raw) {
+        let val = String(raw).replace(/[\r\n]+/g, " ").trim();
+        if (/^[=+\-@\t\r]/.test(val)) val = "'" + val;
+        return '"' + val.replace(/"/g, '""') + '"';
+      }
+
+      function getAllRows() {
+        return [...tbody.querySelectorAll("tr[data-status]")];
+      }
+
+      function syncBookDate() {
+        activeBookDate = sanitizeDate(bookDateInput.value);
+        ledgerHeading.textContent = `Daily Wire Settlement Ledger \u2014 ${activeBookDate} (USD)`;
+        wireValDate.value = activeBookDate;
+        wireValDate.defaultValue = activeBookDate;
+      }
+
+      bookDateInput.addEventListener("change", syncBookDate);
+
+      document.getElementById("btn-new-wire").addEventListener("click", () => {
+        wireValDate.value = activeBookDate;
+        entryDialog.showModal();
+      });
+
+      document.getElementById("btn-entry-cancel").addEventListener("click", () => {
+        entryDialog.close();
+      });
+
+      policyForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const val = Number(holdLimitInput.value);
+        if (!Number.isFinite(val) || val < 0) {
+          policyStatus.textContent = "Enter a valid non-negative USD threshold.";
+          policyStatus.hidden = false;
+          holdLimitInput.focus();
+          return;
+        }
+        holdThreshold = val;
+        policyStatus.textContent = `Policy applied: auto-hold \u2265 ${fmtCurrency.format(holdThreshold)}`;
+        policyStatus.hidden = false;
+      });
+
+      policyForm.addEventListener("reset", () => {
+        holdThreshold = DEFAULT_HOLD_LIMIT;
+        policyStatus.textContent = `Policy reverted: auto-hold \u2265 ${fmtCurrency.format(holdThreshold)}`;
+        policyStatus.hidden = false;
+      });
+
+      function updateCountsAndKpis() {
+        const rows = getAllRows();
+        const counts = { all: rows.length, hold: 0, settled: 0, review: 0 };
+        let gross = 0, settledSum = 0, pendingSum = 0;
+
+        rows.forEach(r => {
+          const st = r.dataset.status;
+          const amt = Number(r.dataset.amount || 0);
+          gross += amt;
+          if (st === "settled") { counts.settled++; settledSum += amt; }
+          else if (st === "hold") { counts.hold++; pendingSum += amt; }
+          else if (st === "review") { counts.review++; pendingSum += amt; }
+        });
+
+        const labels = {
+          all: `All Entries (${counts.all})`,
+          hold: `Pending Hold (${counts.hold})`,
+          settled: `Settled (${counts.settled})`,
+          review: `In Review (${counts.review})`,
+        };
+        filterLinks.forEach(a => {
+          const key = a.dataset.filter;
+          if (Object.hasOwn(labels, key)) a.textContent = labels[key];
+        });
+
+        document.getElementById("kpi-gross").textContent = fmtMillions(gross);
+        document.getElementById("kpi-gross-sub").textContent = `${counts.all} batches booked today`;
+        document.getElementById("kpi-settled").textContent = fmtMillions(settledSum);
+        document.getElementById("kpi-settled-sub").textContent = `${counts.settled} cleared today`;
+        document.getElementById("kpi-pending").textContent = fmtMillions(pendingSum);
+        document.getElementById("kpi-pending-sub").textContent = `${counts.hold + counts.review} awaiting sign-off`;
+        const sidebarBadge = document.querySelector('aside nav a[href="#settlements"] code');
+        if (sidebarBadge) sidebarBadge.textContent = String(counts.all);
+
+        const settledPct = gross > 0 ? Math.round((settledSum / gross) * 100) : 0;
+        pSettle.value = settledPct;
+        pSettle.textContent = `${settledPct}%`;
+        reconcileLabel.textContent = `Daily Cutoff Progress (${settledPct}% settled)`;
+        reconcileSettled.textContent = fmtMillions(settledSum);
+      }
+
+      function getFilteredRows() {
+        const q = searchInput.value.trim().toLowerCase();
+        return getAllRows().filter(row => {
+          const statusMatch = activeFilter === "all" || row.dataset.status === activeFilter;
+          const textMatch = !q || row.textContent.toLowerCase().includes(q);
+          return statusMatch && textMatch;
+        });
+      }
+
+      function syncSelectionUI(flashMessage) {
+        const visibleRows = getAllRows().filter(r => !r.hidden);
+        const allChecked = getAllRows().filter(r => r.querySelector('input[type="checkbox"]').checked);
+        const visibleChecked = visibleRows.filter(r => r.querySelector('input[type="checkbox"]').checked);
+
+        selectAll.checked = visibleRows.length > 0 && visibleChecked.length === visibleRows.length;
+        selectAll.indeterminate = visibleChecked.length > 0 && visibleChecked.length < visibleRows.length;
+
+        const hasApprovable = allChecked.some(r => r.dataset.status !== "settled");
+        btnApprove.disabled = !hasApprovable;
+        btnClearSel.disabled = allChecked.length === 0;
+
+        selectedSummary.textContent = flashMessage || `${allChecked.length} selected`;
+        statusMeta.textContent = `${getFilteredRows().length} ENTRIES · ${allChecked.length} SELECTED`;
+      }
+
+      function renderTable(flashMessage) {
+        const filtered = getFilteredRows();
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const end = start + PAGE_SIZE;
+        const pageSet = new Set(filtered.slice(start, end));
+
+        getAllRows().forEach(row => {
+          row.hidden = !pageSet.has(row);
+        });
+        emptyRow.hidden = filtered.length > 0;
+
+        const sum = filtered.reduce((acc, r) => acc + Number(r.dataset.amount || 0), 0);
+        totalLabel.textContent = `Total Visible Booked Volume (${filtered.length} ${filtered.length === 1 ? "entry" : "entries"})`;
+        totalAmount.textContent = fmtCurrency.format(sum);
+
+        if (filtered.length === 0) {
+          paginationSummary.textContent = "Showing 0 of 0";
+        } else {
+          paginationSummary.textContent = `Showing ${start + 1}\u2013${Math.min(end, filtered.length)} of ${filtered.length}`;
+        }
+        pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
+        btnPrev.disabled = currentPage <= 1;
+        btnNext.disabled = currentPage >= totalPages;
+
+        syncSelectionUI(flashMessage);
+      }
+
+      filterLinks.forEach(link => {
+        link.addEventListener("click", event => {
+          event.preventDefault();
+          activeFilter = link.dataset.filter;
+          currentPage = 1;
+          filterLinks.forEach(a => a.removeAttribute("aria-current"));
+          link.setAttribute("aria-current", "true");
+          renderTable();
+        });
+      });
+
+      searchInput.addEventListener("input", () => {
+        if (searchInput.value.trim() && activeView !== "settlements" && activeView !== "batches") {
+          showView("batches", true);
+        }
+        currentPage = 1;
+        renderTable();
+      });
+
+      selectAll.addEventListener("change", () => {
+        getAllRows().filter(r => !r.hidden).forEach(row => {
+          row.querySelector('input[type="checkbox"]').checked = selectAll.checked;
+        });
+        syncSelectionUI();
+      });
+
+      tbody.addEventListener("change", event => {
+        if (event.target.matches('input[type="checkbox"]')) syncSelectionUI();
+      });
+
+      btnClearSel.addEventListener("click", () => {
+        getAllRows().forEach(row => {
+          row.querySelector('input[type="checkbox"]').checked = false;
+        });
+        syncSelectionUI();
+      });
+
+      btnApprove.addEventListener("click", () => {
+        let approved = 0;
+        getAllRows().forEach(row => {
+          const cb = row.querySelector('input[type="checkbox"]');
+          if (cb.checked && row.dataset.status !== "settled") {
+            row.dataset.status = "settled";
+            const code = document.createElement("code");
+            code.textContent = "SETTLED";
+            row.cells[5].replaceChildren(code);
+            cb.checked = false;
+            approved++;
+          }
+        });
+        updateCountsAndKpis();
+        renderTable(approved ? `Approved ${approved} ${approved === 1 ? "entry" : "entries"}` : undefined);
+      });
+
+      btnExport.addEventListener("click", () => {
+        const selected = getAllRows().filter(r => r.querySelector('input[type="checkbox"]').checked);
+        const rowsToExport = selected.length ? selected : getFilteredRows();
+        const header = ["Batch ID", "Timestamp", "Counterparty", "Rail", "Status", "Amount (USD)"];
+        const lines = [header.map(csvCell).join(",")].concat(
+          rowsToExport.map(r =>
+            [...r.cells].slice(1).map(cell => csvCell(cell.textContent)).join(",")
+          )
+        );
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `northstar-ledger-${activeBookDate}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        syncSelectionUI(`Exported ${rowsToExport.length} rows (CSV)`);
+      });
+
+      btnPrev.addEventListener("click", () => {
+        if (currentPage > 1) { currentPage--; renderTable(); }
+      });
+
+      btnNext.addEventListener("click", () => {
+        currentPage++;
+        renderTable();
+      });
+
+      wireForm.addEventListener("submit", event => {
+        event.preventDefault();
+        const cp = document.getElementById("w-cp").value.trim();
+        const rail = document.getElementById("w-rail").value;
+        const amt = Number(document.getElementById("w-amt").value);
+        const manualHold = document.getElementById("w-hold").checked;
+        if (!cp || !ALLOWED_RAILS.has(rail) || !Number.isFinite(amt) || amt <= 0) return;
+
+        const id = `STL-2026-0${nextBatchNum++}`;
+        const now = new Date().toTimeString().slice(0, 8);
+        const isHold = manualHold || amt >= holdThreshold;
+        const status = isHold ? "hold" : "settled";
+
+        const tr = document.createElement("tr");
+        tr.dataset.status = status;
+        tr.dataset.amount = String(amt);
+
+        const tdCheck = document.createElement("td");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.setAttribute("aria-label", `Select ${id}`);
+        tdCheck.appendChild(cb);
+
+        const thId = document.createElement("th");
+        const codeId = document.createElement("code");
+        codeId.textContent = id;
+        thId.appendChild(codeId);
+
+        const tdTime = document.createElement("td");
+        tdTime.textContent = now;
+
+        const tdCp = document.createElement("td");
+        tdCp.textContent = cp;
+
+        const tdRail = document.createElement("td");
+        const codeRail = document.createElement("code");
+        codeRail.textContent = rail;
+        tdRail.appendChild(codeRail);
+
+        const tdStatus = document.createElement("td");
+        const statusEl = document.createElement(isHold ? "mark" : "code");
+        statusEl.textContent = isHold ? "HOLD (2FA)" : "SETTLED";
+        tdStatus.appendChild(statusEl);
+
+        const tdAmt = document.createElement("td");
+        tdAmt.textContent = fmtCurrency.format(amt);
+
+        tr.append(tdCheck, thId, tdTime, tdCp, tdRail, tdStatus, tdAmt);
+        tbody.insertBefore(tr, emptyRow);
+
+        wireForm.reset();
+        wireValDate.value = activeBookDate;
+        entryDialog.close();
+        updateCountsAndKpis();
+        renderTable(`Booked ${id} (${isHold ? "HOLD" : "SETTLED"})`);
+      });
+
+      syncBookDate();
+      updateCountsAndKpis();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

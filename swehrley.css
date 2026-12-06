@@ -61,6 +61,7 @@
   src: url("./fonts/IBMPlexMono-Bold.woff2") format("woff2");
 }
 
+@layer swehrley {
 :root {
   /* ========================================================================
      THE ONLY PUBLIC VARIABLE
@@ -150,6 +151,10 @@ body {
 *::after {
   box-sizing: border-box;
   margin: 0;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html {
@@ -333,16 +338,19 @@ section {
   gap: 1.05rem;
 }
 
-section > h2:first-child {
+section > h2:first-child,
+section > hgroup:first-child:has(> h2) {
   border-left: 4px solid var(--_accent);
   padding-left: 0.65rem;
 }
 
-section > h2:not(:first-child) {
+section > h2:not(:first-child),
+section > hgroup:not(:first-child):has(> h2) {
   padding-top: 0.6rem;
 }
 
-section > :is(h3, h4):not(:first-child) {
+section > :is(h3, h4):not(:first-child),
+section > hgroup:not(:first-child):has(> h3, > h4) {
   padding-top: 0.55rem;
 }
 
@@ -409,6 +417,36 @@ h6 {
   color: var(--_ink-muted);
 }
 
+/* Engraved Spec-Sheet Nameplate (<hgroup>) */
+hgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+hgroup > :is(p, small):has(~ :is(h1, h2, h3, h4, h5, h6)) {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  color: var(--_ink-muted);
+}
+
+hgroup > :is(h1, h2, h3, h4, h5, h6) ~ p {
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--_ink-muted);
+}
+
+hgroup > :is(h1, h2, h3, h4, h5, h6) ~ small {
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--_ink-muted);
+}
+
 a {
   color: var(--_link);
   font-weight: 500;
@@ -419,14 +457,14 @@ a {
   cursor: pointer;
 }
 
-:is(p, li, dd, td, blockquote) a:visited {
+:is(p, li, dd, td, blockquote) a:not(nav a, menu a):visited {
   color: var(--_link-visited);
 }
 
 a:hover,
 a:focus-visible,
-:is(p, li, dd, td, blockquote) a:visited:hover,
-:is(p, li, dd, td, blockquote) a:visited:focus-visible {
+:is(p, li, dd, td, blockquote) a:not(nav a, menu a):visited:hover,
+:is(p, li, dd, td, blockquote) a:not(nav a, menu a):visited:focus-visible {
   color: var(--_accent-hover);
   background-color: var(--_pressed);
   text-decoration-color: var(--_accent-hover);
@@ -697,6 +735,7 @@ pre {
   border: 1px solid;
   border-color: var(--_border-dark) var(--_border-light) var(--_border-light) var(--_border-inset);
   box-shadow: inset 2px 2px 0 var(--_crt-shadow), inset -1px -1px 0 var(--_crt-lip), 0 1px 0 #ffffff;
+  max-width: 100%;
   overflow-x: auto;
   display: block;
   line-height: 1.6;
@@ -876,6 +915,12 @@ tfoot td:last-child {
   border-right: none;
 }
 
+td button {
+  height: 1.7rem;
+  padding: 0 0.58rem;
+  font-size: 0.78rem;
+}
+
 /* ==========================================================================
    Forms & Machined Controls
    ========================================================================== */
@@ -889,7 +934,7 @@ textarea {
   color: var(--_ink);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="range"]):not([type="color"]),
+input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"], [type="file"], [type="range"], [type="color"])),
 select,
 textarea {
   display: block;
@@ -900,6 +945,15 @@ textarea {
   border: 1px solid;
   border-color: var(--_border-inset) #ffffff #ffffff var(--_border-seam);
   box-shadow: inset 1px 1px 0 var(--_bevel-shadow), inset -1px -1px 0 var(--_plate);
+}
+
+input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  cursor: pointer;
 }
 
 select:not([multiple]):not([size]) {
@@ -961,6 +1015,10 @@ select optgroup {
   select:not([multiple]):not([size]) {
     display: flex;
     align-items: center;
+    white-space: nowrap;
+    overflow: clip;
+    overflow-clip-margin: content-box;
+    text-overflow: ellipsis;
   }
 
   select:not([multiple]):not([size])::picker-icon {
@@ -1047,20 +1105,20 @@ select optgroup {
   opacity: 1;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="range"]):not([type="color"]):read-only,
+input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"], [type="file"], [type="range"], [type="color"])):read-only,
 textarea:read-only {
   background-color: var(--_readonly-bg);
   color: var(--_ink);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="range"]):not([type="color"]):user-invalid,
+input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"], [type="file"], [type="range"], [type="color"])):user-invalid,
 select:user-invalid,
 textarea:user-invalid {
   border-color: var(--_status-danger);
   box-shadow: inset 3px 0 0 var(--_status-danger), inset 1px 1px 0 var(--_bevel-shadow), inset -1px -1px 0 #ffffff;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="file"]):not([type="range"]):not([type="color"]):focus-visible,
+input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"], [type="file"], [type="range"], [type="color"])):focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 input[type="file"]:focus-visible,
@@ -1405,7 +1463,7 @@ input[type="file"]:disabled::file-selector-button {
   transform: none;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="reset"]):not([type="button"]):not([type="range"]):not([type="color"]):disabled,
+input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"], [type="range"], [type="color"])):disabled,
 select:disabled,
 textarea:disabled {
   background-color: var(--_disabled-bg);
@@ -1752,7 +1810,16 @@ dialog {
   overflow-y: auto;
 }
 
+dialog:has(table, figure, fieldset + fieldset, article + article) {
+  max-width: min(94vw, 860px);
+  max-height: min(90svh, 820px);
+}
+
 dialog > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex-shrink: 0;
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -1806,15 +1873,20 @@ dialog > header > button:active {
   transform: translate(1px, 1px);
 }
 
-dialog > :not(header):not(footer) {
+dialog > :not(header):not(footer):not(table):not(pre):not(details):not(fieldset):not(blockquote):not(aside):not(figure):not(nav):not(progress):not(meter):not(hr) {
   padding-inline: 1.15rem;
+}
+
+dialog > :is(table, pre, details, fieldset, blockquote, aside, figure, nav, progress, meter, hr) {
+  width: calc(100% - 2.3rem);
+  align-self: center;
 }
 
 dialog > :is(ul, ol) {
   padding-inline: 2.4rem 1.15rem;
 }
 
-dialog > header + :not(footer) {
+dialog > header + :not(footer):not(table):not(pre):not(details):not(fieldset):not(blockquote):not(aside):not(figure):not(nav):not(progress):not(meter):not(hr) {
   padding-top: 0.4rem;
 }
 
@@ -1822,7 +1894,7 @@ dialog > :first-child:not(header) {
   padding-top: 1.15rem;
 }
 
-dialog > :not(header):not(footer):has(+ footer) {
+dialog > :not(header):not(footer):not(table):not(pre):not(details):not(fieldset):not(blockquote):not(aside):not(figure):not(nav):not(progress):not(meter):not(hr):has(+ footer) {
   padding-bottom: 0.4rem;
 }
 
@@ -1830,7 +1902,37 @@ dialog > :last-child:not(footer) {
   padding-bottom: 1.15rem;
 }
 
+/* Fixed Non-Scrolling Header & Footer when Dialog Body is a Single Block (<form>, <section>, <p>, etc.) */
+dialog:has(> header:first-child):has(> footer:last-child):has(> :is(form, section, div, article, p, dl, ul, ol):nth-child(2):nth-last-child(2)),
+dialog:has(> header:first-child):not(:has(> footer)):has(> :is(form, section, div, article, p, dl, ul, ol):nth-child(2):last-child) {
+  overflow: hidden;
+  gap: 0;
+}
+
+dialog:has(> header:first-child):has(> footer:last-child) > :is(form, section, div, article, p, dl, ul, ol):nth-child(2):nth-last-child(2),
+dialog:has(> header:first-child):not(:has(> footer)) > :is(form, section, div, article, p, dl, ul, ol):nth-child(2):last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 1.1rem 1.15rem;
+}
+
+dialog:has(> header:first-child):has(> footer:last-child) > :is(ul, ol):nth-child(2):nth-last-child(2),
+dialog:has(> header:first-child):not(:has(> footer)) > :is(ul, ol):nth-child(2):last-child {
+  padding-left: 2.4rem;
+}
+
+dialog:has(> header:first-child):has(> footer:last-child) > :is(form, section, div, article):nth-child(2):nth-last-child(2) > *,
+dialog:has(> header:first-child):not(:has(> footer)) > :is(form, section, div, article):nth-child(2):last-child > * {
+  flex-shrink: 0;
+}
+
 dialog > footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-shrink: 0;
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -1869,8 +1971,17 @@ footer {
 }
 
 body > header > p,
-main > header > p {
+main > header > p,
+body > header > hgroup > p,
+main > header > hgroup > p {
   max-width: 56ch;
+}
+
+body > header > hgroup,
+main > header > hgroup {
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
 }
 
 main > header {
@@ -1891,8 +2002,9 @@ fieldset > footer {
   text-align: right;
 }
 
-/* Recessed Transport-Deck Navigation Bar with Physical Keycap Links */
-nav {
+/* Recessed Transport-Deck Navigation Bar & Semantic Tablist */
+nav,
+[role="tablist"] {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -1905,7 +2017,17 @@ nav {
   box-shadow: inset 1px 1px 0 var(--_bevel-shadow), inset -1px -1px 0 #ffffff;
 }
 
-nav a {
+main nav,
+[role="tablist"] {
+  justify-content: flex-start;
+}
+
+main > header > nav {
+  justify-content: center;
+}
+
+nav a,
+[role="tablist"] [role="tab"] {
   padding: 0.36rem 0.78rem;
   font-size: 0.85rem;
   font-weight: 500;
@@ -1917,7 +2039,8 @@ nav a {
   box-shadow: inset -1px -1px 0 var(--_border-bevel);
 }
 
-nav a:hover {
+nav a:hover,
+[role="tablist"] [role="tab"]:hover {
   background-color: var(--_hover);
   color: var(--_ink-strong);
   text-decoration: none;
@@ -1925,27 +2048,551 @@ nav a:hover {
   box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow);
 }
 
-nav a:focus-visible {
+nav a:focus-visible,
+[role="tablist"] [role="tab"]:focus-visible {
   background-color: var(--_hover);
   outline: 1px dotted var(--_accent);
   outline-offset: -3px;
 }
 
-nav a[aria-current="page"],
-nav a[aria-current="true"] {
-  background-color: var(--_pressed);
-  color: var(--_ink-strong);
+nav a[aria-current]:not([aria-current="false"]),
+nav a[aria-selected="true"],
+[role="tablist"] [role="tab"][aria-selected="true"] {
+  background-color: var(--_accent);
+  color: var(--_on-accent);
   font-weight: 600;
-  border-color: var(--_border-inset) #ffffff #ffffff var(--_border-inset);
-  border-top: 2px solid var(--_accent);
-  box-shadow: inset 1px 1px 0 var(--_bevel-shadow), inset -1px -1px 0 #ffffff;
+  border-color: var(--_accent-active);
+  box-shadow: inset 1px 1px 0 var(--_accent-bevel-hi), inset -1px -1px 0 var(--_accent-active);
 }
 
-nav a:active {
+nav a[aria-current]:not([aria-current="false"]):hover,
+nav a[aria-selected="true"]:hover,
+[role="tablist"] [role="tab"][aria-selected="true"]:hover {
+  background-color: var(--_accent-hover);
+  color: var(--_on-accent);
+  border-color: var(--_accent-active);
+  box-shadow: inset 1px 1px 0 var(--_accent-bevel-hi), inset -1px -1px 0 var(--_accent-active);
+}
+
+nav a[aria-current]:not([aria-current="false"]):focus-visible,
+nav a[aria-selected="true"]:focus-visible,
+[role="tablist"] [role="tab"][aria-selected="true"]:focus-visible {
+  background-color: var(--_accent-hover);
+  color: var(--_on-accent);
+  outline: 1px dotted var(--_on-accent);
+  outline-offset: -3px;
+}
+
+nav a:active,
+[role="tablist"] [role="tab"]:active {
   background-color: var(--_pressed);
   border-color: var(--_border-dark) #ffffff #ffffff var(--_border-inset);
   box-shadow: inset 1px 1px 0 var(--_bevel-shadow), inset -1px -1px 0 #ffffff;
   transform: translate(1px, 1px);
+}
+
+nav a[aria-current]:not([aria-current="false"]):active,
+nav a[aria-selected="true"]:active,
+[role="tablist"] [role="tab"][aria-selected="true"]:active {
+  background-color: var(--_accent-active);
+  color: var(--_on-accent);
+  border-color: var(--_accent-active);
+  box-shadow: inset 1px 1px 0 var(--_accent-active), inset -1px -1px 0 var(--_accent-bevel-hi);
+  transform: none;
+}
+
+nav a[aria-current]:not([aria-current="false"]) code,
+nav a[aria-selected="true"] code,
+[role="tablist"] [role="tab"][aria-selected="true"] code {
+  background-color: color-mix(in srgb, var(--_on-accent) 16%, transparent);
+  color: var(--_on-accent);
+  border-color: color-mix(in srgb, var(--_on-accent) 38%, transparent);
+}
+
+nav a[aria-current]:not([aria-current="false"]) small,
+nav a[aria-selected="true"] small,
+[role="tablist"] [role="tab"][aria-selected="true"] small {
+  color: var(--_on-accent-muted);
+}
+
+/* Tactile Command Toolbar (<menu>) — Raised Strip on Canvas, Tray-Less Inside Chrome */
+menu {
+  list-style: none;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.35rem 0.45rem;
+  background-color: var(--_panel-light);
+  border: 1px solid;
+  border-color: var(--_border-mid) var(--_border-seam) var(--_border-seam) var(--_border-mid);
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow);
+}
+
+menu > li {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex: 0 0 auto;
+}
+
+:is(header, footer, aside, article, dialog, fieldset, details) menu {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+menu > button,
+menu > li > button {
+  height: 1.95rem;
+  padding: 0 0.72rem;
+  font-size: 0.82rem;
+  background-color: var(--_panel);
+  border-color: var(--_border-seam) var(--_border-dark) var(--_border-deep) var(--_border-seam);
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow);
+}
+
+menu > button[type="submit"],
+menu > li > button[type="submit"] {
+  box-shadow: inset 1px 1px 0 var(--_accent-bevel-hi), inset -1px -1px 0 var(--_accent-active);
+}
+
+menu > input[type="button"],
+menu > li > input[type="button"],
+menu > input[type="reset"],
+menu > li > input[type="reset"] {
+  height: 1.95rem;
+  padding: 0 0.72rem;
+  font-size: 0.82rem;
+  background-color: var(--_panel);
+  border-color: var(--_border-seam) var(--_border-dark) var(--_border-deep) var(--_border-seam);
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow);
+}
+
+menu > input[type="submit"],
+menu > li > input[type="submit"] {
+  height: 1.95rem;
+  padding: 0 0.72rem;
+  font-size: 0.82rem;
+  box-shadow: inset 1px 1px 0 var(--_accent-bevel-hi), inset -1px -1px 0 var(--_accent-active);
+}
+
+menu > a:not(:has(> button, > img)),
+menu > li > a:not(:has(> button, > img)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 1.95rem;
+  padding: 0 0.72rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  background-color: var(--_panel);
+  color: var(--_ink-strong);
+  border: 1px solid;
+  border-color: var(--_border-seam) var(--_border-dark) var(--_border-deep) var(--_border-seam);
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow);
+}
+
+menu > a:not(:has(> button, > img)):hover,
+menu > li > a:not(:has(> button, > img)):hover {
+  background-color: var(--_hover);
+  color: var(--_ink-strong);
+  text-decoration: none;
+}
+
+menu > a:not(:has(> button, > img)):focus-visible,
+menu > li > a:not(:has(> button, > img)):focus-visible {
+  background-color: var(--_hover);
+  color: var(--_ink-strong);
+  outline: 1px dotted var(--_accent);
+  outline-offset: -4px;
+}
+
+menu > a:not(:has(> button, > img)):active,
+menu > li > a:not(:has(> button, > img)):active,
+menu > a:not(:has(> button, > img))[aria-current]:not([aria-current="false"]),
+menu > li > a:not(:has(> button, > img))[aria-current]:not([aria-current="false"]) {
+  background-color: var(--_pressed);
+  color: var(--_ink-strong);
+  border-color: var(--_border-dark) var(--_border-seam) var(--_border-seam) var(--_border-dark);
+  box-shadow: inset 1px 1px 0 var(--_bevel-shadow), inset -1px -1px 0 #ffffff;
+}
+
+menu > a:not(:has(> button, > img)):active,
+menu > li > a:not(:has(> button, > img)):active {
+  transform: translate(1px, 1px);
+}
+
+menu > output,
+menu > li > output,
+:where(search, search > form) > output {
+  flex: 0 1 auto;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--_ink-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  padding: 0 0.3rem;
+}
+
+:is(article, dialog, aside, fieldset, details, footer) menu > output:first-child,
+:is(article, dialog, aside, fieldset, details, footer) menu > li:first-child > output:only-child {
+  padding-left: 0;
+}
+
+:is(article, dialog, aside, fieldset, details, footer) menu > output:last-child,
+:is(article, dialog, aside, fieldset, details, footer) menu > li:last-child > output:only-child {
+  padding-right: 0;
+}
+
+:is(article, dialog) > header :is(menu, search) output {
+  color: var(--_on-accent-muted);
+}
+
+menu > hr,
+menu > li > hr {
+  width: 2px;
+  height: 1.3rem;
+  flex: 0 0 2px;
+  align-self: center;
+  background: linear-gradient(to right, var(--_border-mid) 0, var(--_border-mid) 1px, #ffffff 1px, #ffffff 2px);
+}
+
+/* Auto Split-Alignment for Leading/Trailing Toolbar Status Readouts */
+:where(menu) > :where(output, small, li:has(> :only-child:is(output, small))):first-child:not(:only-child):not(:has(+ hr)):not(:has(+ li > hr:only-child)) {
+  margin-right: auto;
+}
+
+:where(menu) > :where(output, small, li:has(> :only-child:is(output, small))):last-child:not(:only-child):not(hr + *):not(li:has(> hr:only-child) + *) {
+  margin-left: auto;
+}
+
+:is(header, footer, aside) menu > :is(output, small, li) {
+  margin-inline: 0;
+}
+
+:is(body, main) > header > menu {
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+:is(body, main) > header > menu > button,
+:is(body, main) > header > menu > li > button,
+:is(body, main) > header > menu > a:not(:has(> button, > img)),
+:is(body, main) > header > menu > li > a:not(:has(> button, > img)) {
+  height: 2.2rem;
+  padding: 0 1.05rem;
+  font-size: 0.88rem;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow), 1px 1px 0 var(--_shadow-btn);
+}
+
+:is(body, main) > header > menu > button[type="submit"],
+:is(body, main) > header > menu > li > button[type="submit"] {
+  box-shadow: inset 1px 1px 0 var(--_accent-bevel-hi), inset -1px -1px 0 var(--_accent-active), 1px 1px 0 var(--_shadow-submit);
+}
+
+:is(article, dialog) > header > menu {
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+:is(article, dialog) > header > menu > button,
+:is(article, dialog) > header > menu > li > button,
+:is(article, dialog) > header > menu > a:not(:has(> button, > img)),
+:is(article, dialog) > header > menu > li > a:not(:has(> button, > img)) {
+  height: 1.75rem;
+  padding: 0 0.58rem;
+  font-size: 0.78rem;
+  color: var(--_ink-strong);
+  border-color: var(--_accent-active);
+}
+
+:is(article, dialog, form, fieldset) > footer > menu {
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+:is(article, dialog, form, fieldset) > footer > menu > button,
+:is(article, dialog, form, fieldset) > footer > menu > li > button,
+:is(article, dialog, form, fieldset) > footer > menu > a:not(:has(> button, > img)),
+:is(article, dialog, form, fieldset) > footer > menu > li > a:not(:has(> button, > img)) {
+  height: 1.8rem;
+  padding: 0 0.68rem;
+  font-size: 0.8rem;
+}
+
+/* Vertical Command Menu (Explicit aria-orientation="vertical" or Automatic Inside Landmark <aside> Rails) */
+menu[aria-orientation="vertical"],
+body > aside menu:not([aria-orientation="horizontal"]) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+menu[aria-orientation="vertical"] {
+  align-self: flex-start;
+  min-width: 14rem;
+  max-width: 100%;
+  padding: 0.35rem;
+}
+
+body > aside menu:not([aria-orientation="horizontal"]) {
+  width: 100%;
+  align-self: stretch;
+  min-width: 0;
+}
+
+:is(menu[aria-orientation="vertical"], body > aside menu:not([aria-orientation="horizontal"])) > li {
+  width: 100%;
+}
+
+menu[aria-orientation="vertical"] > button,
+menu[aria-orientation="vertical"] > li > button,
+menu[aria-orientation="vertical"] > input[type="button"],
+menu[aria-orientation="vertical"] > li > input[type="button"],
+menu[aria-orientation="vertical"] > input[type="reset"],
+menu[aria-orientation="vertical"] > li > input[type="reset"],
+menu[aria-orientation="vertical"] > input[type="submit"],
+menu[aria-orientation="vertical"] > li > input[type="submit"],
+menu[aria-orientation="vertical"] > a:not(:has(> button, > img)),
+menu[aria-orientation="vertical"] > li > a:not(:has(> button, > img)),
+body > aside menu:not([aria-orientation="horizontal"]) > button,
+body > aside menu:not([aria-orientation="horizontal"]) > li > button,
+body > aside menu:not([aria-orientation="horizontal"]) > input[type="button"],
+body > aside menu:not([aria-orientation="horizontal"]) > li > input[type="button"],
+body > aside menu:not([aria-orientation="horizontal"]) > input[type="reset"],
+body > aside menu:not([aria-orientation="horizontal"]) > li > input[type="reset"],
+body > aside menu:not([aria-orientation="horizontal"]) > input[type="submit"],
+body > aside menu:not([aria-orientation="horizontal"]) > li > input[type="submit"],
+body > aside menu:not([aria-orientation="horizontal"]) > a:not(:has(> button, > img)),
+body > aside menu:not([aria-orientation="horizontal"]) > li > a:not(:has(> button, > img)) {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+
+:is(menu[aria-orientation="vertical"], body > aside menu:not([aria-orientation="horizontal"])) > :is(output, small, li) {
+  margin-inline: 0;
+}
+
+:is(menu[aria-orientation="vertical"], body > aside menu:not([aria-orientation="horizontal"])) > :is(output, small),
+:is(menu[aria-orientation="vertical"], body > aside menu:not([aria-orientation="horizontal"])) > li > :is(output, small) {
+  padding: 0.15rem 0.25rem;
+}
+
+:is(menu[aria-orientation="vertical"], body > aside menu:not([aria-orientation="horizontal"])) > hr,
+:is(menu[aria-orientation="vertical"], body > aside menu:not([aria-orientation="horizontal"])) > li > hr {
+  width: 100%;
+  height: 2px;
+  flex: 0 0 auto;
+  background: linear-gradient(to bottom, var(--_border-mid) 0, var(--_border-mid) 1px, #ffffff 1px, #ffffff 2px);
+}
+
+/* Active Current Item Inside Vertical / Sidebar Command Menus */
+:is(menu[aria-orientation="vertical"], body > aside menu) > button[aria-current]:not([aria-current="false"]),
+:is(menu[aria-orientation="vertical"], body > aside menu) > li > button[aria-current]:not([aria-current="false"]),
+:is(menu[aria-orientation="vertical"], body > aside menu) > a[aria-current]:not([aria-current="false"]),
+:is(menu[aria-orientation="vertical"], body > aside menu) > li > a[aria-current]:not([aria-current="false"]) {
+  background-color: var(--_accent);
+  color: var(--_on-accent);
+  border-color: var(--_accent-active);
+  box-shadow: inset 1px 1px 0 var(--_accent-bevel-hi), inset -1px -1px 0 var(--_accent-active);
+}
+
+:is(menu[aria-orientation="vertical"], body > aside menu) > button[aria-current]:not([aria-current="false"]):hover,
+:is(menu[aria-orientation="vertical"], body > aside menu) > li > button[aria-current]:not([aria-current="false"]):hover,
+:is(menu[aria-orientation="vertical"], body > aside menu) > a[aria-current]:not([aria-current="false"]):hover,
+:is(menu[aria-orientation="vertical"], body > aside menu) > li > a[aria-current]:not([aria-current="false"]):hover {
+  background-color: var(--_accent-hover);
+  color: var(--_on-accent);
+}
+
+:is(menu[aria-orientation="vertical"], body > aside menu) > button[aria-current]:not([aria-current="false"]):focus-visible,
+:is(menu[aria-orientation="vertical"], body > aside menu) > li > button[aria-current]:not([aria-current="false"]):focus-visible,
+:is(menu[aria-orientation="vertical"], body > aside menu) > a[aria-current]:not([aria-current="false"]):focus-visible,
+:is(menu[aria-orientation="vertical"], body > aside menu) > li > a[aria-current]:not([aria-current="false"]):focus-visible {
+  background-color: var(--_accent-hover);
+  color: var(--_on-accent);
+  outline: 1px dotted var(--_on-accent);
+  outline-offset: -4px;
+}
+
+:is(menu[aria-orientation="vertical"], body > aside menu) :is(button, a)[aria-current]:not([aria-current="false"]) code {
+  background-color: color-mix(in srgb, var(--_on-accent) 16%, transparent);
+  color: var(--_on-accent);
+  border-color: color-mix(in srgb, var(--_on-accent) 38%, transparent);
+}
+
+:is(menu[aria-orientation="vertical"], body > aside menu) :is(button, a)[aria-current]:not([aria-current="false"]) small {
+  color: var(--_on-accent-muted);
+}
+
+/* Recessed Query & Filter Console (<search>) */
+search {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  width: 100%;
+  padding: 0.35rem;
+  background-color: var(--_plate);
+  border: 1px solid;
+  border-color: var(--_border-mid) var(--_border-light) var(--_border-light) var(--_border-mid);
+  box-shadow: inset 1px 1px 0 var(--_bevel-shadow), inset -1px -1px 0 #ffffff;
+}
+
+:is(body, main) > header > search {
+  max-width: 36rem;
+}
+
+search > form {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+:is(footer, aside, article, dialog, fieldset, details) search,
+search:has(> fieldset, > form > fieldset) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+:where(search, search > form) > input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"], [type="file"], [type="range"], [type="color"])),
+:where(search, search > form) > label > input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"], [type="file"], [type="range"], [type="color"])) {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+  height: 2.2rem;
+  padding: 0 0.65rem;
+  font-size: 0.86rem;
+}
+
+:where(search, search > form) > select,
+:where(search, search > form) > label > select {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 2.2rem;
+  padding: 0 0.65rem;
+  font-size: 0.86rem;
+}
+
+:where(search, search > form) > select:not([multiple]):not([size]),
+:where(search, search > form) > label > select:not([multiple]):not([size]) {
+  padding-right: 2.85rem;
+}
+
+:where(search, search > form) > button {
+  flex: 0 0 auto;
+  height: 2.2rem;
+  padding: 0 0.85rem;
+  font-size: 0.84rem;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow);
+}
+
+:where(search, search > form) > button[type="submit"],
+:where(search, search > form) > input[type="submit"] {
+  flex: 0 0 auto;
+  height: 2.2rem;
+  padding: 0 0.85rem;
+  font-size: 0.84rem;
+  box-shadow: inset 1px 1px 0 var(--_accent-bevel-hi), inset -1px -1px 0 var(--_accent-active);
+}
+
+:where(search, search > form) > input[type="reset"],
+:where(search, search > form) > input[type="button"] {
+  flex: 0 0 auto;
+  height: 2.2rem;
+  padding: 0 0.85rem;
+  font-size: 0.84rem;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow);
+}
+
+:where(search, search > form) > label {
+  flex: 0 0 auto;
+  padding-top: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--_ink-muted);
+  white-space: nowrap;
+}
+
+:where(search, search > form) > label:first-child {
+  padding-left: 0.25rem;
+}
+
+:is(footer, aside, article, dialog, fieldset, details) search > :where(label:first-child, form > label:first-child) {
+  padding-left: 0;
+}
+
+:where(search, search > form) > label:has(> input[type="checkbox"], > input[type="radio"]) {
+  flex: 0 0 auto;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--_ink);
+}
+
+:where(search, search > form) > label:has(> input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"])), > select) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+:where(search, search > form) > fieldset {
+  flex: 1 0 100%;
+}
+
+:is(article, dialog) > header > search {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  width: auto;
+  flex: 0 1 auto;
+}
+
+:is(article, dialog) > header > search > form {
+  flex-wrap: nowrap;
+}
+
+:is(article, dialog) > header > search input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"])),
+:is(article, dialog) > header > search select,
+:is(article, dialog) > header > search button {
+  height: 1.75rem;
+  font-size: 0.78rem;
+}
+
+aside search :where(label, input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"])), select) {
+  flex: 1 0 100%;
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+}
+
+aside search label:has(> input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"])), > select) {
+  flex-direction: column;
+  align-items: stretch;
 }
 
 /* Machined Panel (<article>) & Framed OS Window (<article> with <header>) */
@@ -1956,12 +2603,22 @@ article {
   box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 var(--_bevel-shadow);
   padding: 1.2rem 1.25rem;
   gap: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
-article:not(:has(> header)) > :is(h2, h3, h4):first-child {
+article:not(:has(> header)) > :is(h2, h3, h4):first-child,
+article:not(:has(> header)) > hgroup:first-child {
   border-bottom: 1px solid var(--_border-mid);
   box-shadow: 0 1px 0 #ffffff;
   padding-bottom: 0.42rem;
+}
+
+article:not(:has(> header)) > output {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  padding: 0.28rem 0.6rem;
+  align-self: flex-start;
 }
 
 article:has(> header) {
@@ -1999,16 +2656,16 @@ article > header h6 {
   color: var(--_on-accent);
 }
 
-article > header a,
-dialog > header a {
+article > header a:not(menu a),
+dialog > header a:not(menu a) {
   color: var(--_on-accent);
   text-decoration-color: color-mix(in srgb, var(--_on-accent) 55%, transparent);
 }
 
-article > header a:hover,
-article > header a:focus-visible,
-dialog > header a:hover,
-dialog > header a:focus-visible {
+article > header a:not(menu a):hover,
+article > header a:not(menu a):focus-visible,
+dialog > header a:not(menu a):hover,
+dialog > header a:not(menu a):focus-visible {
   color: var(--_on-accent);
   background-color: transparent;
   text-decoration-color: var(--_on-accent);
@@ -2017,10 +2674,30 @@ dialog > header a:focus-visible {
 article > header small {
   font-size: 0.78rem;
   color: var(--_on-accent-muted);
+  text-align: right;
+  flex-shrink: 0;
 }
 
-article:has(> header) > :not(header):not(footer) {
+:is(article, dialog) > header > hgroup {
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.1rem;
+}
+
+:is(article, dialog) > header > hgroup > :is(p, small),
+:is(article, dialog) > header > hgroup > :is(p, small):has(~ :is(h1, h2, h3, h4, h5, h6)) {
+  color: var(--_on-accent-muted);
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+
+article:has(> header) > :not(header):not(footer):not(table):not(pre):not(details):not(fieldset):not(blockquote):not(aside):not(figure):not(nav):not(progress):not(meter):not(hr) {
   padding-inline: 1.15rem;
+}
+
+article:has(> header) > :is(table, pre, details, fieldset, blockquote, aside, figure, nav, progress, meter, hr) {
+  width: calc(100% - 2.3rem);
+  align-self: center;
 }
 
 article:has(> header) > :is(ul, ol) {
@@ -2102,12 +2779,512 @@ figcaption strong {
 }
 
 /* ==========================================================================
-   Responsive Mobile Density
+   Auto-Detected Multi-Pane Shells (Workstation, 3-Pane IDE, & Right-Rail Docs)
+   Unlocked automatically via pure semantic HTML5 landmark structure.
    ========================================================================== */
+
+/* 1. Workstation Dashboard Shell: <aside><nav>...</nav></aside> before <main> */
+html:has(> body > aside ~ main):has(> body > aside > :is(nav, menu)) {
+  display: block;
+  height: 100%;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) {
+  max-width: none;
+  width: 100%;
+  height: 100svh;
+  min-height: 100svh;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  height: 100%;
+  overflow-y: auto;
+  padding: 1rem 0.85rem;
+  gap: 0.9rem;
+  border: none;
+  border-right: 1px solid var(--_border-mid);
+  box-shadow: inset -1px 0 0 #ffffff;
+  background-color: var(--_plate);
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) > h1,
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) > h2 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--_border-mid);
+  box-shadow: 0 1px 0 #ffffff;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) > hgroup:first-child {
+  gap: 0.18rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--_border-mid);
+  box-shadow: 0 1px 0 #ffffff;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) > hgroup:first-child > :is(h1, h2) {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) > hgroup:first-child > :is(p, small) {
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) nav {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.28rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.65rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) > footer {
+  margin-top: auto;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0.7rem 0 0;
+  gap: 0.4rem;
+  border-top: 1px solid var(--_border-mid);
+  box-shadow: inset 0 1px 0 #ffffff;
+  font-size: 0.8rem;
+  color: var(--_ink-muted);
+}
+
+/* Compact Top Command Bar inside Workstation Shell */
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding: 0.65rem 1.35rem;
+  gap: 0.65rem 1rem;
+  background-color: var(--_panel);
+  border-bottom: 1px solid var(--_border-mid);
+  box-shadow: 0 1px 0 #ffffff;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header :is(h1, h2, h3) {
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > p {
+  max-width: none;
+  font-size: 0.85rem;
+  color: var(--_ink-muted);
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > hgroup {
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.1rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > hgroup > :is(p, small) {
+  max-width: none;
+  font-size: 0.8rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > code {
+  padding: 0.28rem 0.75rem;
+  font-size: 0.82rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > form {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > search {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > search > form {
+  flex-wrap: nowrap;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > :is(form, search, search > form) > :is(input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"])), select),
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > search > form :is(input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"])), select) {
+  width: 210px;
+  flex: 0 1 210px;
+  height: 2.2rem;
+  padding: 0 0.65rem;
+  font-size: 0.85rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > :is(form, search) select:not([multiple]):not([size]) {
+  padding-right: 2.85rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > menu {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > menu > button,
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > menu > li > button,
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > menu > a:not(:has(> button, > img)),
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > menu > li > a:not(:has(> button, > img)) {
+  height: 2.2rem;
+  padding: 0 0.85rem;
+  font-size: 0.85rem;
+}
+
+/* Scrollable Main Workspace Canvas */
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.15rem 1.35rem 2rem;
+  gap: 1.25rem;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main nav {
+  justify-content: flex-start;
+}
+
+/* Optional Bottom OS Status Bar */
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > footer {
+  grid-column: 2;
+  grid-row: 3;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  text-align: left;
+  padding: 0.45rem 1.35rem;
+  gap: 0.5rem 1rem;
+  background-color: var(--_plate);
+  border-top: 1px solid var(--_border-mid);
+  box-shadow: inset 0 1px 0 #ffffff;
+  font-size: 0.8rem;
+  color: var(--_ink-muted);
+}
+
+/* 2. 3-Pane IDE / Inspector Shell: <aside><nav></aside> + <main> + <aside> */
+body:has(> aside ~ main):has(> aside > :is(nav, menu)):has(> main ~ aside) {
+  grid-template-columns: 240px minmax(0, 1fr) 310px;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)):has(> main ~ aside) > header,
+body:has(> aside ~ main):has(> aside > :is(nav, menu)):has(> main ~ aside) > footer {
+  grid-column: 2 / -1;
+}
+
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main ~ aside {
+  grid-column: 3;
+  grid-row: 2;
+  height: 100%;
+  overflow-y: auto;
+  padding: 1rem 0.95rem;
+  gap: 0.9rem;
+  border: none;
+  border-left: 1px solid var(--_border-mid);
+  box-shadow: inset 1px 0 0 #ffffff;
+  background-color: var(--_panel-light);
+}
+
+/* 3. Auto-Fit Multi-Column Card & Window Grids */
+main section:has(> article + article) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  align-items: stretch;
+  gap: 1rem;
+}
+
+main section:has(> article + article):has(> article > header) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+
+main section:has(> article + article) > :not(article) {
+  grid-column: 1 / -1;
+}
+
+main section > article {
+  min-width: 0;
+}
+
+main section > article > footer {
+  margin-top: auto;
+}
+
+/* Readable measure for standalone settings/preferences forms inside wide workstation shells */
+body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main > section:has(> form):not(:has(> article, > table)) {
+  max-width: 760px;
+}
+
+/* 4. Two-Column Reading / Docs Shell with Right Rail (<main> + <aside>, no left sidebar) */
+body:has(> main ~ aside):not(:has(> aside ~ main)) {
+  max-width: 1160px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 1.5rem 2rem;
+}
+
+body:has(> main ~ aside):not(:has(> aside ~ main)) > header,
+body:has(> main ~ aside):not(:has(> aside ~ main)) > footer {
+  grid-column: 1 / -1;
+}
+
+body:has(> main ~ aside):not(:has(> aside ~ main)) > main {
+  grid-column: 1;
+  min-width: 0;
+}
+
+body:has(> main ~ aside):not(:has(> aside ~ main)) > main ~ aside {
+  grid-column: 2;
+  position: sticky;
+  top: 1.5rem;
+  max-height: calc(100svh - 3rem);
+  overflow-y: auto;
+}
+
+body:has(> main ~ aside):not(:has(> aside ~ main)) > main ~ aside nav {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.22rem;
+}
+
+body:has(> main ~ aside):not(:has(> aside ~ main)) > main ~ aside nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.6rem;
+}
+
+/* 5. Master-Detail Split Shell: <aside><nav></aside> + <aside><nav></aside> + <main> */
+body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) {
+  grid-template-columns: 210px 310px minmax(0, 1fr);
+}
+
+body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > aside:nth-of-type(1) {
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+
+body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > aside:nth-of-type(2) {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  background-color: var(--_panel-light);
+  padding: 0.9rem 0.75rem;
+}
+
+body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > aside:nth-of-type(2) nav a {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.22rem;
+  padding: 0.55rem 0.65rem;
+}
+
+body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > header,
+body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > main,
+body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > footer {
+  grid-column: 3;
+}
+
+/* 6. Centered Focus Card Shell (Auth / Onboarding Gate) */
+body:not(:has(> header)):not(:has(> aside)):has(> main > :is(article, form):only-child) {
+  max-width: 460px;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Responsive Workstation & Mobile Density
+   ========================================================================== */
+@media (max-width: 1120px) {
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)):has(> main ~ aside) {
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main ~ aside {
+    grid-column: 2;
+    grid-row: 3;
+    height: auto;
+    max-height: 36svh;
+    border-left: none;
+    border-top: 1px solid var(--_border-mid);
+    box-shadow: inset 0 1px 0 #ffffff;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)):has(> main ~ aside) > footer {
+    grid-row: 4;
+  }
+
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) {
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > aside:nth-of-type(2) {
+    grid-column: 2;
+    grid-row: 2;
+    height: auto;
+    max-height: 28svh;
+    border-right: none;
+    border-bottom: 1px solid var(--_border-mid);
+    box-shadow: 0 1px 0 #ffffff;
+  }
+
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > header {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > main {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > footer {
+    grid-column: 2;
+    grid-row: 4;
+  }
+}
+
+@media (max-width: 860px) {
+  html:has(> body > aside ~ main):has(> body > aside > :is(nav, menu)) {
+    height: auto;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)),
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)):has(> main ~ aside),
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) {
+    height: auto;
+    overflow: visible;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main),
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > aside:nth-of-type(1),
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > aside:nth-of-type(2) {
+    grid-column: 1;
+    grid-row: auto;
+    min-width: 0;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--_border-mid);
+    box-shadow: 0 1px 0 #ffffff;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) nav,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) menu:not([aria-orientation="vertical"]) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) menu:not([aria-orientation="vertical"]) > :is(li, button, a, input[type="button"], input[type="reset"], input[type="submit"]),
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) menu:not([aria-orientation="vertical"]) > li > :is(button, a, input[type="button"], input[type="reset"], input[type="submit"]) {
+    width: auto;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) menu:not([aria-orientation="vertical"]) > hr,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) menu:not([aria-orientation="vertical"]) > li > hr {
+    width: 2px;
+    height: 1.3rem;
+    flex: 0 0 2px;
+    background: linear-gradient(to right, var(--_border-mid) 0, var(--_border-mid) 1px, #ffffff 1px, #ffffff 2px);
+  }
+
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > aside:nth-of-type(2) :is(nav, menu) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > aside:nth-of-type(2) menu > :is(li, button, a) {
+    width: 100%;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)):has(> main ~ aside) > header,
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > header,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main,
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > main,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main ~ aside,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > footer,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)):has(> main ~ aside) > footer,
+  body:has(> aside + aside ~ main):has(> aside:first-of-type > :is(nav, menu)) > footer {
+    grid-column: 1;
+    grid-row: auto;
+    min-width: 0;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > form,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > search,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > search > form,
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > menu {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > :is(form, search, search > form) > :is(input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"])), select),
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > header > search > form :is(input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"])), select) {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  body:has(> main ~ aside):not(:has(> aside ~ main)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body:has(> main ~ aside):not(:has(> aside ~ main)) > main ~ aside {
+    grid-column: 1;
+    min-width: 0;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
 @media (max-width: 600px) {
   body {
     padding: 1.15rem 0.9rem 2.25rem;
     gap: 1.25rem;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main {
+    padding: 0.95rem 0.9rem 1.75rem;
   }
 
   main {
@@ -2119,7 +3296,42 @@ figcaption strong {
     padding: 0.25rem;
   }
 
-  nav a {
+  menu {
+    gap: 0.3rem;
+    padding: 0.3rem 0.38rem;
+  }
+
+  menu > :is(output, small, li) {
+    margin-inline: 0;
+  }
+
+  search {
+    gap: 0.38rem;
+    padding: 0.35rem 0.4rem;
+  }
+
+  :where(search, search > form) > input:where(:not([type="checkbox"], [type="radio"], [type="submit"], [type="reset"], [type="button"], [type="file"], [type="range"], [type="color"])) {
+    flex: 1 1 10rem;
+  }
+
+  :where(search, search > form) > :is(select, label:not(:has(> input[type="checkbox"], > input[type="radio"]))) {
+    flex: 1 0 100%;
+    width: 100%;
+    white-space: normal;
+  }
+
+  hgroup {
+    gap: 0.18rem;
+  }
+
+  section > hgroup:first-child:has(> h2) {
+    padding-left: 0.58rem;
+  }
+
+  nav a,
+  [role="tablist"] [role="tab"],
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) nav a,
+  body:has(> main ~ aside):not(:has(> aside ~ main)) > main ~ aside nav a {
     padding: 0.28rem 0.52rem;
     font-size: 0.8rem;
   }
@@ -2161,13 +3373,31 @@ figcaption strong {
     padding-inline: 1rem;
   }
 
-  dialog > :not(header):not(footer),
+  dialog > :not(header):not(footer):not(table):not(pre):not(details):not(fieldset):not(blockquote):not(aside):not(figure):not(nav):not(progress):not(meter):not(hr),
   dialog > footer {
     padding-inline: 1rem;
   }
 
-  article:has(> header) > :not(header):not(footer) {
+  dialog:has(> header:first-child):has(> footer:last-child) > :is(form, section, div, article, p, dl, ul, ol):nth-child(2):nth-last-child(2),
+  dialog:has(> header:first-child):not(:has(> footer)) > :is(form, section, div, article, p, dl, ul, ol):nth-child(2):last-child {
+    padding: 1rem;
+  }
+
+  dialog:has(> header:first-child):has(> footer:last-child) > :is(ul, ol):nth-child(2):nth-last-child(2),
+  dialog:has(> header:first-child):not(:has(> footer)) > :is(ul, ol):nth-child(2):last-child {
+    padding-left: 2.15rem;
+  }
+
+  dialog > :is(table, pre, details, fieldset, blockquote, aside, figure, nav, progress, meter, hr) {
+    width: calc(100% - 2rem);
+  }
+
+  article:has(> header) > :not(header):not(footer):not(table):not(pre):not(details):not(fieldset):not(blockquote):not(aside):not(figure):not(nav):not(progress):not(meter):not(hr) {
     padding-inline: 1rem;
+  }
+
+  article:has(> header) > :is(table, pre, details, fieldset, blockquote, aside, figure, nav, progress, meter, hr) {
+    width: calc(100% - 2rem);
   }
 
   article:has(> header) > :is(ul, ol) {
@@ -2187,7 +3417,22 @@ figcaption strong {
   }
 
   table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
     font-size: 0.82rem;
+  }
+
+  table:has(> caption) {
+    border-top: 1px solid var(--_accent);
+  }
+
+  table > caption {
+    display: block;
+    position: sticky;
+    left: 0;
+    border: none;
   }
 
   th,
@@ -2220,8 +3465,18 @@ figcaption strong {
     box-shadow: none !important;
   }
 
-  nav {
+  nav,
+  menu,
+  search {
     display: none;
+  }
+
+  hgroup {
+    break-after: avoid;
+  }
+
+  section > hgroup:first-child:has(> h2) {
+    border-left-color: #111111;
   }
 
   article,
@@ -2252,4 +3507,18 @@ figcaption strong {
   caption {
     border-bottom: 1px solid #888888;
   }
+
+  html:has(> body > aside ~ main):has(> body > aside > :is(nav, menu)),
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)),
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > main {
+    display: block;
+    height: auto;
+    overflow: visible;
+    padding: 0;
+  }
+
+  body:has(> aside ~ main):has(> aside > :is(nav, menu)) > aside:has(~ main) {
+    display: none;
+  }
 }
+} /* end @layer swehrley */

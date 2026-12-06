@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relay Workspace — Sign-In, SSO &amp; Passkey Gate</title>
+  <link rel="icon" type="image/svg+xml" href="../swehrley.svg">
+  <link rel="stylesheet" href="../swehrley.css">
+  <style>
+    :root {
+      --accent: #2b3a67;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <article>
+      <header>
+        <h1>Relay Workspace</h1>
+        <small>TLS 1.3 · SSO</small>
+      </header>
+
+      <nav id="auth-nav" aria-label="Authentication methods">
+        <a href="#password" data-mode="password" aria-current="page">Password</a>
+        <a href="#sso" data-mode="sso">Passkey / SSO</a>
+        <a href="#magic" data-mode="magic">Magic Link</a>
+      </nav>
+
+      <form id="form-password" data-panel="password" method="post">
+        <fieldset>
+          <legend>Sign In</legend>
+
+          <label for="pw-email">Work Email</label>
+          <input id="pw-email" type="email" autocomplete="username" required placeholder="engineer@acme.internal">
+
+          <label for="pw-secret">Password</label>
+          <input id="pw-secret" type="password" autocomplete="current-password" required placeholder="••••••••••••">
+
+          <label><input type="checkbox"> Trust this workstation for 30 days</label>
+
+          <button type="submit">Sign In to Workspace</button>
+          <button type="button" id="reset-open-btn">Reset Password</button>
+        </fieldset>
+      </form>
+
+      <form id="form-sso" data-panel="sso" method="post" hidden>
+        <fieldset>
+          <legend>Passkey &amp; Enterprise SSO</legend>
+
+          <label for="sso-domain">Workspace Domain</label>
+          <input id="sso-domain" type="text" required placeholder="acme.relay.internal" value="acme.relay.internal">
+
+          <button type="submit">Continue with Hardware Key</button>
+          <button type="button" id="saml-btn">Continue with SAML SSO</button>
+        </fieldset>
+      </form>
+
+      <form id="form-magic" data-panel="magic" method="post" hidden>
+        <fieldset>
+          <legend>Passwordless Sign-In</legend>
+
+          <label for="magic-email">Work Email</label>
+          <input id="magic-email" type="email" autocomplete="email" required placeholder="engineer@acme.internal">
+
+          <button type="submit">Send One-Time Sign-In Link</button>
+        </fieldset>
+      </form>
+
+      <aside id="auth-notice" hidden>
+        <p><output id="auth-status"></output></p>
+      </aside>
+
+      <details>
+        <summary>Having trouble signing in?</summary>
+        <p>Hardware FIDO2/WebAuthn keys require a modern browser over HTTPS. If your security key is lost or your corporate IdP certificate rotated, contact your workspace administrator with your 8-word break-glass recovery code.</p>
+      </details>
+
+      <footer>
+        <span>SOC2 Type II</span>
+        <span>ISO 27001 · SSO Ready</span>
+      </footer>
+    </article>
+  </main>
+
+  <dialog id="reset-dialog">
+    <header>
+      <h3>Request Password Reset</h3>
+      <form method="dialog"><button aria-label="Close">&times;</button></form>
+    </header>
+    <form id="reset-form" method="post">
+      <fieldset>
+        <legend>Account Recovery</legend>
+        <label for="reset-email">Registered Work Email</label>
+        <input id="reset-email" type="email" autocomplete="email" required placeholder="engineer@acme.internal">
+        <label><input type="checkbox" checked> Revoke active sessions on other devices</label>
+      </fieldset>
+      <output id="reset-status" hidden></output>
+    </form>
+    <footer>
+      <button type="button" id="reset-cancel-btn">Cancel</button>
+      <button type="submit" form="reset-form">Send Recovery Instructions</button>
+    </footer>
+  </dialog>
+
+  <footer>
+    <p><small>Gateway: <code>auth-eu-01.relay</code> · Relay Auth Shell</small></p>
+    <a href="https://github.com/rjwehrle/swehrley" target="_blank" rel="noopener noreferrer">
+      <img src="../badge.svg" alt="Built with swehrley" width="88" height="31">
+    </a>
+  </footer>
+
+  <script>
+    (function () {
+      const navLinks = Array.from(document.querySelectorAll('#auth-nav a[data-mode]'));
+      const panels = Array.from(document.querySelectorAll('form[data-panel]'));
+      const notice = document.getElementById('auth-notice');
+      const statusOut = document.getElementById('auth-status');
+
+      function setMode(mode, updateHash) {
+        const valid = navLinks.some((a) => a.dataset.mode === mode) ? mode : 'password';
+
+        navLinks.forEach((link) => {
+          if (link.dataset.mode === valid) {
+            link.setAttribute('aria-current', 'page');
+          } else {
+            link.removeAttribute('aria-current');
+          }
+        });
+
+        panels.forEach((form) => {
+          form.hidden = form.dataset.panel !== valid;
+        });
+
+        notice.hidden = true;
+        if (updateHash) {
+          history.replaceState(null, '', '#' + valid);
+        }
+      }
+
+      navLinks.forEach((link) => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          setMode(link.dataset.mode, true);
+        });
+      });
+
+      window.addEventListener('hashchange', () => {
+        const mode = location.hash.replace(/^#/, '');
+        setMode(mode, false);
+      });
+
+      if (location.hash) {
+        setMode(location.hash.replace(/^#/, ''), false);
+      }
+
+      function showStatus(message) {
+        statusOut.textContent = message;
+        notice.hidden = false;
+      }
+
+      document.getElementById('form-password').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('pw-email').value.trim();
+        document.getElementById('pw-secret').value = '';
+        showStatus('Verified credentials for ' + email + '. Demo gate — session not transmitted.');
+      });
+
+      document.getElementById('form-sso').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const domain = document.getElementById('sso-domain').value.trim();
+        showStatus('Awaiting FIDO2 hardware key touch for ' + domain + ' (simulated WebAuthn prompt).');
+      });
+
+      document.getElementById('saml-btn').addEventListener('click', () => {
+        const domain = document.getElementById('sso-domain').value.trim() || 'workspace';
+        showStatus('Redirecting to SAML 2.0 Identity Provider for ' + domain + ' (demo mode).');
+      });
+
+      document.getElementById('form-magic').addEventListener('submit', (e) => {
+        e.preventDefault();
+        showStatus('If an account exists for that email, a one-time sign-in link has been sent (demo only).');
+      });
+
+      const resetDialog = document.getElementById('reset-dialog');
+      const resetForm = document.getElementById('reset-form');
+      const resetStatus = document.getElementById('reset-status');
+
+      document.getElementById('reset-open-btn').addEventListener('click', () => {
+        resetDialog.showModal();
+      });
+
+      document.getElementById('reset-cancel-btn').addEventListener('click', () => {
+        resetDialog.close();
+      });
+
+      resetDialog.addEventListener('close', () => {
+        resetForm.reset();
+        resetStatus.hidden = true;
+        resetStatus.textContent = '';
+      });
+
+      resetForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        resetStatus.textContent =
+          'If an account exists for that email, recovery instructions have been sent (demo only).';
+        resetStatus.hidden = false;
+      });
+    })();
+  </script>
+</body>
+</html>
