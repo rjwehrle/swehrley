@@ -1,6 +1,6 @@
 {
   "name": "swehrley",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "An AI-native, zero-class, single-variable 90s workstation CSS framework built for semantic HTML5.",
   "main": "swehrley.css",
   "style": "swehrley.css",
